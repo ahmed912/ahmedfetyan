@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
+import 'capture_bar.dart';
 import 'money_screen.dart';
 import 'theme.dart';
 
@@ -59,6 +60,7 @@ class _ShellState extends State<Shell> {
       body: SafeArea(
         child: Column(
           children: [
+            if (widget.store != null) CaptureBar(widget.store!),
             Expanded(
               child: PageView(
                 controller: _pc,
