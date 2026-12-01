@@ -69,6 +69,7 @@ Future<Database> openPhoneDb({String? path, DatabaseFactory? factory}) async {
   final full = path ?? p.join(await f.getDatabasesPath(), 'phone.db');
   return f.openDatabase(
     full,
-    options: OpenDatabaseOptions(version: dbVersion, onCreate: _create),
+    options: OpenDatabaseOptions(
+        version: dbVersion, onCreate: _create, singleInstance: false),
   );
 }
