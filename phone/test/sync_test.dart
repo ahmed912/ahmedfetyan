@@ -174,4 +174,18 @@ void main() {
     await r.eng.push();
     expect(r.remote.data['buy']!.containsKey('b1'), false);
   });
+
+  test('sign in then data appears', () async {
+    r.remote.seed('gym', 'x_2026-12-05', {'v': 1});
+    r.uid = null;
+    await r.eng.pull(full: true);
+    expect(r.store.get('gym', 'x_2026-12-05'), null);
+    r.uid = 'u1';
+    var n = 0;
+    r.store.addListener(() => n++);
+    await r.eng.onSignedIn();
+    expect(r.store.get('gym', 'x_2026-12-05'), {'v': 1});
+    expect(n > 0, true);
+    r.eng.stop();
+  });
 }

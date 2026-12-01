@@ -72,6 +72,20 @@ class SyncEngine extends ChangeNotifier {
     }
   }
 
+  /// Signed in (or already signed in at startup): adopt the uid, full pull,
+  /// start realtime, then push anything waiting.
+  Future<void> onSignedIn() async {
+    final u = uid();
+    if (u == null) return;
+    await store.switchUid(u);
+    await pull(full: true);
+    startRealtime();
+    await store.load();
+    unawaited(push());
+  }
+
+  void onSignedOut() => stopRealtime();
+
   void onResume() {
     unawaited(push());
     unawaited(pull());

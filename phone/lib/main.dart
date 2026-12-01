@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,14 +55,17 @@ Future<void> main() async {
   final eng = SyncEngine(SupabaseRemote(client), store,
       uid: () => client.auth.currentUser?.id)
     ..onToast = toast;
-  runApp(ProviderScope(child: _Root(store)));
+  runApp(ProviderScope(child: _Root(store, eng)));
   eng.start();
-  eng.onResume();
+  if (client.auth.currentUser != null) {
+    unawaited(eng.onSignedIn());
+  }
 }
 
 class _Root extends StatefulWidget {
   final Store store;
-  const _Root(this.store);
+  final SyncEngine eng;
+  const _Root(this.store, this.eng);
   @override
   State<_Root> createState() => _RootState();
 }
@@ -74,6 +78,11 @@ class _RootState extends State<_Root> {
     super.initState();
     Supabase.instance.client.auth.onAuthStateChange.listen((e) {
       final s = e.session != null;
+      if (s) {
+        unawaited(widget.eng.onSignedIn());
+      } else {
+        widget.eng.onSignedOut();
+      }
       if (mounted && s != _in) setState(() => _in = s);
     });
   }
