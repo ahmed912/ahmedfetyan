@@ -3,6 +3,23 @@
   const CFG=window.SB_CONFIG||{};
   const $=id=>document.getElementById(id);
   const LS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(e){return false;}},del:k=>{try{localStorage.removeItem(k);}catch(e){}}};
+  const T=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error("idb timeout")),ms))]);
+  let idbDead=false,dbp=null;
+  function idb(){if(idbDead)return Promise.reject(new Error("idb off"));
+    if(!dbp)dbp=T(new Promise((res,rej)=>{const r=indexedDB.open("sb-store",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}),3000).catch(e=>{idbDead=true;throw e;});
+    return dbp;}
+  function kv(mode,fn){return idb().then(db=>T(new Promise((res,rej)=>{const tx=db.transaction("kv",mode),rq=fn(tx.objectStore("kv"));tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=tx.onabort=()=>rej(tx.error||new Error("idb tx"));}),5000));}
+  const IDB={get:k=>kv("readonly",s=>s.get(k)),set:(k,v)=>kv("readwrite",s=>s.put(v,k)),del:k=>kv("readwrite",s=>s.delete(k))};
+  let warned=false;
+  function storeWarn(what,e){console.warn("Offline copy not saved:",what,e||"");document.documentElement.dataset.sbStore="fail";if(warned)return;warned=true;
+    const show=()=>{const d=document.createElement("div");d.id="sbWarn";d.setAttribute("role","status");d.textContent="Offline copy could not be saved on this device. The app still works online. Tap to close.";
+      d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;padding:10px 14px;border-radius:14px;background:rgba(30,30,30,.92);color:#fff;font:14px/1.35 system-ui;text-align:center";d.onclick=()=>d.remove();document.body.append(d);};
+    document.body?show():addEventListener("DOMContentLoaded",show);}
+  const MEDIA_MAX=20000;
+  function lite(c){const o={};for(const col in c){o[col]={};for(const id in c[col]){const d=c[col][id];let s="";try{s=JSON.stringify(d);}catch(e){continue;}if(s.length>MEDIA_MAX&&s.includes('"data:'))continue;o[col][id]=d;}}return o;}
+  async function unzip(z){const bin=Uint8Array.from(atob(z),c=>c.charCodeAt(0));return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();}
+  async function zip(s){const buf=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());let out="";for(let i=0;i<buf.length;i+=32768)out+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return btoa(out);}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
   if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
   const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"sb-auth"}});
@@ -12,9 +29,12 @@
   function msg(t){const m=$("loginMsg");if(m)m.textContent=t||"";}
 
   // ---------- local cache of every document, so the board opens offline ----------
-  const CK="sb-cache";
-  let cache={}; try{cache=JSON.parse(LS.get(CK)||"{}")||{};}catch(e){cache={};}
-  let saveT=null; const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>LS.set(CK,JSON.stringify(cache)),300);};
+  const CK="sb-cache"; let cache={};
+  const cacheReady=(async()=>{try{const v=await IDB.get("cache");if(v&&typeof v==="object"){cache=v;LS.del(CK);return;}}catch(e){}
+    let old=null;try{old=JSON.parse(LS.get(CK)||"null");}catch(e){}
+    if(old&&typeof old==="object"){cache=old;try{await IDB.set("cache",old);LS.del(CK);}catch(e){LS.del(CK);if(!LS.set(CK,JSON.stringify(lite(old))))storeWarn("cache",e);}}})();
+  async function saveCache(){try{await IDB.set("cache",cache);LS.del(CK);return;}catch(e){LS.del(CK);if(LS.set(CK,JSON.stringify(lite(cache))))return;storeWarn("cache",e);}}
+  let saveT=null; const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{saveCache();},300);};
   // apply changes still waiting in the app's offline outbox, so a reload offline shows them
   function applyJob(job){const [c,...r]=job.path.split("/"),i=r.join("/");cache[c]=cache[c]||{};
     if(job.op==="set")cache[c][i]=job.body;else if(job.op==="update")cache[c][i]={...(cache[c][i]||{}),...job.body};else if(job.op==="del")delete cache[c][i];}
@@ -71,21 +91,30 @@
       const rows=await call(sb.from("docs").select("col,id").eq("owner",uid));
       for(const r of rows||[]){if(!(data[r.col]&&Object.prototype.hasOwnProperty.call(data[r.col],r.id)))await call(sb.from("docs").delete().eq("owner",uid).eq("col",r.col).eq("id",r.id));}
       LS.del("sb-outbox");await fetchAll();},
-    async signOut(){await sb.auth.signOut();LS.del(CK);LS.del("sb-app");LS.del("sb-outbox");location.reload();}
+    async signOut(){await sb.auth.signOut();await Promise.allSettled([IDB.del("app"),IDB.del("cache")]);LS.del(CK);LS.del("sb-app");LS.del("sb-app2");LS.del("sb-outbox");location.reload();}
   };
 
   // ---------- the app itself is stored privately and only downloaded after sign-in ----------
+  async function saveApp(rec){try{await IDB.set("app",rec);LS.del("sb-app");LS.del("sb-app2");return;}catch(e){LS.del("sb-app");if(rec.z&&LS.set("sb-app2",JSON.stringify(rec)))return;storeWarn("app",e);}}
+  async function readApp(){let rec=null;try{rec=await IDB.get("app");}catch(e){}
+    if(!rec){try{rec=JSON.parse(LS.get("sb-app2")||"null");}catch(e){}}
+    if(!rec){try{rec=JSON.parse(LS.get("sb-app")||"null");}catch(e){}
+      if(rec&&rec.html){IDB.set("app",rec).then(()=>LS.del("sb-app")).catch(async e=>{try{if(typeof CompressionStream==="function"){const z=await zip(rec.html);LS.del("sb-app");if(LS.set("sb-app2",JSON.stringify({version:rec.version,z})))return;}}catch(_){}storeWarn("app",e);});}}
+    if(!rec)return null;
+    try{const html=rec.z?await unzip(rec.z):rec.html;return html&&html.length>1000?{version:rec.version,html}:null;}catch(e){console.warn("Stored app unreadable",e);return null;}}
+  async function hasApp(){try{if(await IDB.get("app"))return true;}catch(e){}return !!(LS.get("sb-app2")||LS.get("sb-app"));}
   async function loadApp(){
-    let cached=null; try{cached=JSON.parse(LS.get("sb-app")||"null");}catch(e){}
+    let cached=await readApp();
     if(navigator.onLine){
       try{
         const top=await call(sb.from("app_code").select("version").order("version",{ascending:false}).limit(1));
         const v=top&&top[0]&&top[0].version;
         if(v&&(!cached||cached.version!==v)){
           const parts=await call(sb.from("app_code").select("part,chunk").eq("version",v).order("part"));
-          let html=(parts||[]).map(p=>p.chunk).join("");
-          if(html.startsWith("H4sI")){const bin=Uint8Array.from(atob(html),c=>c.charCodeAt(0));html=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();}
-          if(html.length>1000){cached={version:v,html};LS.set("sb-app",JSON.stringify(cached));}
+          const raw=(parts||[]).map(p=>p.chunk).join("");
+          const rec=raw.startsWith("H4sI")?{version:v,z:raw}:{version:v,html:raw};
+          const html=rec.z?await unzip(rec.z):rec.html;
+          if(html.length>1000){cached={version:v,html};saveApp(rec);}
         }
       }catch(e){console.warn("App update check failed",e);}
     }
@@ -104,11 +133,14 @@
 
   async function start(session){
     uid=session.user.id;
-    const app=await loadApp();
-    if(!app){screen("boot");$("bootMsg").textContent=navigator.onLine?"Your app couldn't be loaded. Check that this account is the owner's.":"Connect to the internet once to finish setting up this device.";return;}
-    mount(app.html);
-    if(navigator.onLine){call(sb.rpc("claim_import")).catch(()=>{}).then(()=>fetchAll()).then(()=>call(sb.rpc("auto_backup_if_due"))).then(made=>{if(made)window.dispatchEvent(new Event("sb-backups"));}).catch(()=>{});}
-    live();
+    await cacheReady;
+    try{
+      const app=await loadApp();
+      if(!app){screen("boot");$("bootMsg").textContent=navigator.onLine?"Your app couldn't be loaded. Check that this account is the owner's.":"Connect to the internet once to finish setting up this device.";return;}
+      mount(app.html);
+      if(navigator.onLine){call(sb.rpc("claim_import")).catch(()=>{}).then(()=>fetchAll()).then(()=>call(sb.rpc("auto_backup_if_due"))).then(made=>{if(made)window.dispatchEvent(new Event("sb-backups"));}).catch(()=>{});}
+      live();
+    }catch(e){console.error(e);const bt=$("boot");if(bt){screen("boot");$("bootMsg").textContent="Something went wrong loading the app. Reload to try again.";}}
   }
 
   // ---------- sign in ----------
@@ -127,10 +159,10 @@
   });
 
   (async()=>{
-    const {data}=await sb.auth.getSession();
+    let data=null;try{({data}=await sb.auth.getSession());}catch(e){console.warn(e);}
     let stored=null; try{stored=JSON.parse(LS.get("sb-auth")||"null");}catch(e){}
     if(data&&data.session)start(data.session);
-    else if(!navigator.onLine&&stored&&stored.user&&LS.get("sb-app"))start({user:stored.user}); // offline: open with the last signed-in account
+    else if(!navigator.onLine&&stored&&stored.user&&await hasApp())start({user:stored.user}); // offline: open with the last signed-in account
     else{screen("login");if(!navigator.onLine)msg("You're offline. Sign in once while online, then it works offline.");}
     sb.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&s&&!uid&&$("login")&&!$("login").hidden){start(s);}});
   })();
