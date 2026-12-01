@@ -1,0 +1,326 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'dates.dart';
+
+/// Program exported from the web build (assets/gym.json).
+class GymProgram {
+  final List<Map<String, dynamic>> gym;
+  final Map<String, dynamic> musc;
+  final List<List<String>> rules;
+  GymProgram(this.gym, this.musc, this.rules);
+
+  factory GymProgram.fromJson(String s) {
+    final j = jsonDecode(s) as Map;
+    return GymProgram(
+      [for (final g in j['GYM'] as List) (g as Map).cast<String, dynamic>()],
+      (j['MUSC'] as Map).cast<String, dynamic>(),
+      [
+        for (final r in j['GYM_RULES'] as List)
+          [for (final x in r as List) x.toString()]
+      ],
+    );
+  }
+
+  List? sl(int idx) => gym[idx]['sl'] as List?;
+  int slots(int idx) => sl(idx)?.length ?? 0;
+  String f(int idx) => gym[idx]['f'] as String;
+  String t(int idx) => gym[idx]['t'] as String;
+}
+
+typedef Docs = Map<String, Map<String, dynamic>>;
+
+const gymIdx = [7, 8, 9, 10, 11];
+const _trainWeekday = [6, 3, 4, 5]; // Sat, Wed, Thu, Fri for pos 0..3
+const weekdayNames = [
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الأحد'
+];
+
+int posOf(int idx) => gymIdx.indexOf(idx);
+
+int _int(dynamic v, [int d = 0]) => v is num ? v.toInt() : d;
+
+Map<String, dynamic>? tickDoc(Docs gym, String d) {
+  final x = gym['x_$d'];
+  if (x == null || x['deleted'] != null) return null;
+  return x;
+}
+
+int nTicks(Map<String, dynamic>? x) =>
+    x == null ? 0 : ((x['ex'] as Map?)?.length ?? 0);
+
+class GymSession {
+  final String id;
+  final int day;
+  final String title;
+  final int start;
+  final String date;
+  final List<Map<String, dynamic>> items;
+  final int sets;
+  final int planned;
+  final bool ticks;
+  GymSession(this.id, this.day, this.title, this.start, this.date, this.items,
+      this.sets, this.planned, this.ticks);
+}
+
+List<GymSession> sessions(Docs gym, GymProgram p) {
+  final out = <GymSession>[];
+  final legacyDates = <String>{};
+  for (final e in gym.entries) {
+    if (!e.key.startsWith('s_')) continue;
+    final d = e.value;
+    if (d['start'] == null) continue;
+    final start = _int(d['start']);
+    final date = d['date'] as String? ??
+        iso(DateTime.fromMillisecondsSinceEpoch(start));
+    legacyDates.add(date);
+    final day = _int(d['day'], -1);
+    final sets = d['sets'] is List ? (d['sets'] as List).length : _int(d['sets']);
+    final planned = d['planned'] != null
+        ? _int(d['planned'])
+        : (day >= 0 && day < p.gym.length ? p.slots(day) : 0);
+    out.add(GymSession(
+        e.key,
+        day,
+        d['title'] as String? ?? '',
+        start,
+        date,
+        [
+          for (final i in (d['items'] as List? ?? []))
+            (i as Map).cast<String, dynamic>()
+        ],
+        sets,
+        planned,
+        false));
+  }
+  for (final e in gym.entries) {
+    if (!e.key.startsWith('x_')) continue;
+    final x = e.value;
+    if (x['deleted'] != null) continue;
+    final n = nTicks(x);
+    if (n == 0) continue;
+    final date = (x['date'] as String?) ?? e.key.substring(2);
+    if (legacyDates.contains(date)) continue;
+    final day = _int(x['day'], -1);
+    if (day < 0 || day >= p.gym.length || p.sl(day) == null) continue;
+    final dd = parseIso(date);
+    final start = x['at'] != null
+        ? _int(x['at'])
+        : DateTime(dd.year, dd.month, dd.day, 18).millisecondsSinceEpoch;
+    final ex = (x['ex'] as Map).cast<String, dynamic>();
+    final items = <Map<String, dynamic>>[];
+    for (final k in ex.keys) {
+      final v = (ex[k] as Map).cast<String, dynamic>();
+      items.add({
+        'slot': int.tryParse(k) ?? 0,
+        'ar': v['ar'],
+        'en': v['en'],
+        'alt': v['alt'],
+      });
+    }
+    out.add(GymSession(e.key, day, x['title'] as String? ?? p.f(day), start,
+        date, items, n, p.slots(day), true));
+  }
+  out.sort((a, b) => b.start.compareTo(a.start));
+  return out;
+}
+
+/// First session of the week of [d] for [pos], or null.
+GymSession? weekRec(Docs gym, GymProgram p, String d, int pos) {
+  final ws = weekStart(d);
+  final we = addDays(ws, 6);
+  final list = sessions(gym, p).reversed; // oldest first
+  for (final s in list) {
+    if (s.date.compareTo(ws) >= 0 &&
+        s.date.compareTo(we) <= 0 &&
+        posOf(s.day) == pos) {
+      return s;
+    }
+  }
+  return null;
+}
+
+String stateOf(GymSession? rec) {
+  if (rec == null) return 'none';
+  if (!rec.ticks) return 'done';
+  return rec.sets >= rec.planned ? 'done' : 'part';
+}
+
+List<String> week(Docs gym, GymProgram p, String d) =>
+    [for (var i = 0; i < 5; i++) stateOf(weekRec(gym, p, d, i))];
+
+int nextPos(Docs gym, GymProgram p, String d) {
+  final x = tickDoc(gym, d);
+  if (nTicks(x) > 0 && posOf(_int(x!['day'], -1)) >= 0) {
+    return posOf(_int(x['day']));
+  }
+  final wd = parseIso(d).weekday;
+  final tw = _trainWeekday.indexOf(wd);
+  if (tw >= 0) return tw;
+  final w = week(gym, p, d);
+  for (var i = 0; i < 4; i++) {
+    if (w[i] != 'done') return i;
+  }
+  return 0;
+}
+
+/// Today is a rest weekday (Sun, Mon, Tue).
+bool isRestWeekday(String d) => !_trainWeekday.contains(parseIso(d).weekday);
+
+Map<String, dynamic> prefsOf(Docs gym) => gym['prefs'] ?? {};
+
+int altIdx(Docs gym, int idx, int slot) {
+  final a = prefsOf(gym)['alts'];
+  if (a is Map) {
+    final v = a['$idx-$slot'];
+    if (v is num) return v.toInt();
+  }
+  return 0;
+}
+
+Map<String, dynamic> exOf(Docs gym, GymProgram p, int idx, int slot) {
+  final ex = (p.sl(idx)![slot] as Map)['ex'] as List;
+  final j = altIdx(gym, idx, slot).clamp(0, ex.length - 1);
+  return (ex[j] as Map).cast<String, dynamic>();
+}
+
+typedef WriteFn = Future<void> Function(
+    String col, String id, Map<String, dynamic> doc);
+typedef PatchLogFn = Future<void> Function(String date, bool gym);
+
+/// Ticks (or unticks) a slot today. Returns the new doc, or null when locked.
+Future<Map<String, dynamic>?> tick(
+  Docs gym,
+  GymProgram p,
+  int pos,
+  int slot,
+  DateTime now, {
+  required WriteFn write,
+  required PatchLogFn patchLog,
+  void Function(String)? say,
+  bool haptic = true,
+}) async {
+  final idx = gymIdx[pos];
+  final today = iso(now);
+  final cur = tickDoc(gym, today);
+  final before = nTicks(cur);
+  if (before > 0 && _int(cur!['day'], -1) != idx) {
+    final cd = _int(cur['day'], -1);
+    say?.call('النهارده متسجل ${cd >= 0 && cd < p.gym.length ? p.f(cd) : ''}');
+    return null;
+  }
+  final ex = <String, dynamic>{
+    for (final e in ((cur?['ex'] as Map?) ?? {}).entries)
+      e.key as String: e.value
+  };
+  final k = '$slot';
+  if (ex.containsKey(k)) {
+    ex.remove(k);
+  } else {
+    final e = exOf(gym, p, idx, slot);
+    ex[k] = {
+      'at': now.millisecondsSinceEpoch,
+      'ar': e['ar'],
+      'en': e['en'],
+      'alt': altIdx(gym, idx, slot),
+    };
+  }
+  final ms = now.millisecondsSinceEpoch;
+  final doc = <String, dynamic>{
+    ...?cur,
+    'v': 1,
+    'date': today,
+    'day': idx,
+    'title': p.f(idx),
+    'ex': ex,
+    'at': cur?['at'] ?? ms,
+    'upd': ms,
+  };
+  final after = ex.length;
+  final w = write('gym', 'x_$today', doc);
+  if (haptic) HapticFeedback.lightImpact();
+  Future<void>? pl;
+  if (before == 0 && after == 1) {
+    pl = patchLog(today, true);
+  } else if (before == 1 && after == 0) {
+    final legacyToday = sessions(gym, p).any((s) => !s.ticks && s.date == today);
+    if (!legacyToday) pl = patchLog(today, false);
+  }
+  await w;
+  if (pl != null) await pl;
+  return doc;
+}
+
+Future<void> chooseAlt(Docs gym, int idx, int slot, int j, WriteFn write) {
+  final pr = prefsOf(gym);
+  final alts = <String, dynamic>{
+    ...((pr['alts'] as Map?)?.cast<String, dynamic>() ?? {}),
+    '$idx-$slot': j
+  };
+  return write('gym', 'prefs', {...pr, 'alts': alts});
+}
+
+Map<String, dynamic> goalOf(Docs gym) => gym['goal'] ?? {};
+
+String foodLine(Docs gym) {
+  final g = goalOf(gym);
+  final pt = g['proteinT'] is num && (g['proteinT'] as num) > 0
+      ? (g['proteinT'] as num).toInt()
+      : 190;
+  final k = g['kcalT'] is num && (g['kcalT'] as num) > 0
+      ? '${(g['kcalT'] as num).toInt()} سعرة'
+      : '2400 لـ 2500 سعرة';
+  return 'اليوم: بروتين $pt جرام · $k';
+}
+
+Future<void> saveGoal(Docs gym, int? protein, int? kcal, WriteFn write) =>
+    write('gym', 'goal',
+        {...goalOf(gym), 'proteinT': protein, 'kcalT': kcal});
+
+/// Body weights sorted by date ascending: [date, kg].
+List<MapEntry<String, double>> weights(Docs gym) {
+  final out = <MapEntry<String, double>>[];
+  for (final e in gym.entries) {
+    if (!e.key.startsWith('w_')) continue;
+    final kg = e.value['kg'];
+    if (kg is num && kg > 0) out.add(MapEntry(e.key.substring(2), kg.toDouble()));
+  }
+  out.sort((a, b) => a.key.compareTo(b.key));
+  return out;
+}
+
+double defaultKg(Docs gym, String today) {
+  final w = weights(gym);
+  for (final e in w) {
+    if (e.key == today) return e.value;
+  }
+  return w.isEmpty ? 70 : w.last.value;
+}
+
+double? todayKg(Docs gym, String today) {
+  for (final e in weights(gym)) {
+    if (e.key == today) return e.value;
+  }
+  return null;
+}
+
+double roundKg(double v) => (v.clamp(20, 1000) * 10).round() / 10;
+
+String kgTxt(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+
+Future<void> saveWeight(String date, double kg, int ms, WriteFn write) =>
+    write('gym', 'w_$date', {'kg': roundKg(kg), 'at': ms});
+
+Future<GymProgram> loadProgram() async =>
+    GymProgram.fromJson(await rootBundle.loadString('assets/gym.json'));
+
+String gymImgUrl(String en) =>
+    'https://www.google.com/search?tbm=isch&q=${Uri.encodeComponent('$en exercise')}';
+String gymVidUrl(String en) =>
+    'https://www.youtube.com/results?search_query=${Uri.encodeComponent('$en exercise proper form')}';

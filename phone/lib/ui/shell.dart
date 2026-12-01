@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import 'capture_bar.dart';
+import 'gym_screen.dart';
 import 'money_screen.dart';
 import 'theme.dart';
 
@@ -66,7 +67,9 @@ class _ShellState extends State<Shell> {
                 controller: _pc,
                 onPageChanged: (i) => setState(() => _tab = i),
                 children: [
-                  _page('Gym'),
+                  widget.store == null
+                      ? _page('Gym')
+                      : GymScreen(widget.store!, visible: _tab == 0),
                   widget.store == null ? _page('Money') : MoneyScreen(widget.store!),
                 ],
               ),

@@ -1,0 +1,147 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:phone/domain/gym.dart';
+
+void main() {
+  final p = GymProgram.fromJson(File('assets/gym.json').readAsStringSync());
+  final n7 = p.slots(7);
+
+  Map<String, dynamic> xdoc(String date, int day, int n) => {
+        'v': 1,
+        'date': date,
+        'day': day,
+        'title': p.f(day),
+        'ex': {
+          for (var i = 0; i < n; i++)
+            '$i': {'at': 1, 'ar': 'a', 'en': 'b', 'alt': 0}
+        },
+        'at': 1,
+        'upd': 1,
+      };
+
+  Docs full() => {'x_2026-11-28': xdoc('2026-11-28', 7, n7)};
+
+  test('posOf', () {
+    expect(posOf(7), 0);
+    expect(posOf(11), 4);
+    expect(posOf(2), -1);
+    expect(p.gym.length, 12);
+  });
+
+  test('next', () {
+    expect(nextPos({}, p, '2026-11-28'), 0);
+    expect(nextPos({}, p, '2026-12-02'), 1);
+    expect(nextPos({}, p, '2026-12-04'), 3);
+    expect(nextPos({}, p, '2026-12-01'), 0);
+    expect(nextPos(full(), p, '2026-11-30'), 1);
+    expect(nextPos(full(), p, '2026-12-07'), 0);
+  });
+
+  test('tick and untick', () async {
+    final gym = <String, Map<String, dynamic>>{};
+    final writes = <String>[];
+    final logs = <bool>[];
+    Future<void> w(String c, String id, Map<String, dynamic> d) async {
+      writes.add('$c/$id');
+      gym[id] = d;
+    }
+
+    final now = DateTime(2026, 11, 28, 10);
+    final d = await tick(gym, p, 0, 0, now,
+        write: w, patchLog: (_, g) async => logs.add(g), haptic: false);
+    expect(d!['day'], 7);
+    expect(d['title'], p.f(7));
+    expect((d['ex'] as Map)['0']['alt'], 0);
+    expect(writes, ['gym/x_2026-11-28']);
+    expect(logs, [true]);
+    final d2 = await tick(gym, p, 0, 0, now,
+        write: w, patchLog: (_, g) async => logs.add(g), haptic: false);
+    expect((d2!['ex'] as Map).containsKey('0'), false);
+    expect(logs, [true, false]);
+  });
+
+  test('locked tick writes nothing', () async {
+    final gym = <String, Map<String, dynamic>>{
+      'x_2026-12-02': xdoc('2026-12-02', 7, 2)
+    };
+    var wrote = 0;
+    String? said;
+    final r = await tick(gym, p, 1, 0, DateTime(2026, 12, 2, 10),
+        write: (a, b, c) async => wrote++,
+        patchLog: (a, b) async => wrote++,
+        say: (s) => said = s,
+        haptic: false);
+    expect(r, isNull);
+    expect(wrote, 0);
+    expect(said, 'النهارده متسجل ${p.f(7)}');
+  });
+
+  test('week states', () {
+    final g3 = {'x_2026-11-28': xdoc('2026-11-28', 7, 3)};
+    final w3 = week(g3, p, '2026-11-30');
+    expect(w3[0], 'part');
+    expect(w3[4], 'none');
+    expect(week(full(), p, '2026-11-30')[0], 'done');
+  });
+
+  test('old x doc is a session and never written', () {
+    final old = {
+      'v': 1,
+      'date': '2026-11-25',
+      'day': 0,
+      'title': 'صدر وكتف وتراي',
+      'ex': {
+        '0': {'at': 1, 'ar': 'a', 'en': 'b', 'alt': 0}
+      },
+      'at': 1,
+      'upd': 1
+    };
+    final before = jsonEncode(old);
+    final s = sessions({'x_2026-11-25': old}, p);
+    expect(s.length, 1);
+    expect(s.first.day, 0);
+    expect(jsonEncode(old), before);
+  });
+
+  test('food line', () {
+    expect(foodLine({}), 'اليوم: بروتين 190 جرام · 2400 لـ 2500 سعرة');
+    expect(
+        foodLine({
+          'goal': {'proteinT': 200, 'kcalT': 2450}
+        }),
+        'اليوم: بروتين 200 جرام · 2450 سعرة');
+  });
+
+  test('weight helpers', () {
+    final g = {
+      'w_2026-11-20': {'kg': 80.0, 'at': 1},
+      'w_2026-11-25': {'kg': 79.4, 'at': 1},
+    };
+    expect(defaultKg(g, '2026-11-25'), 79.4);
+    expect(defaultKg(g, '2026-12-01'), 79.4);
+    expect(defaultKg({}, '2026-12-01'), 70);
+    expect(roundKg(10), 20);
+    expect(roundKg(80.04), 80);
+  });
+
+  test('MOCKDATA gym untouched', () {
+    final path = Platform.environment['MOCKDATA'];
+    if (path == null) return;
+    final real = jsonDecode(File(path).readAsStringSync()) as Map;
+    final gymRaw = (real['gym'] as Map?) ?? {};
+    final gym = <String, Map<String, dynamic>>{
+      for (final e in gymRaw.entries) e.key as String: (e.value as Map).cast<String, dynamic>()
+    };
+    final before = {
+      for (final e in gym.entries)
+        if (e.key.startsWith('x_')) e.key: jsonEncode(e.value)
+    };
+    sessions(gym, p);
+    week(gym, p, '2026-12-01');
+    nextPos(gym, p, '2026-12-01');
+    for (final e in before.entries) {
+      expect(jsonEncode(gym[e.key]), e.value);
+    }
+  });
+}
