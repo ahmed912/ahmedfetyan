@@ -1,0 +1,4 @@
+.g4-target{display:block;margin:0 0 12px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:13px;text-align:start;cursor:pointer}
+.g4-target:active{opacity:.7}
+.g4-rest{margin-inline-start:8px;vertical-align:middle}
+.g5-week button{min-width:0;font-size:12px}

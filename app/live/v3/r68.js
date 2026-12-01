@@ -2,8 +2,8 @@
 const {openp,run}=require('./h.js');const {load}=require('./dmlib.js');
 const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(x!==undefined&&!c?' '+x:''));if(!c)process.exitCode=1;};
 const ts=s=>Date.parse(s);
-const x22={v:1,date:'2026-11-22',day:0,title:'t',ex:{0:{ar:'a',en:'a'},1:{ar:'b',en:'b'},2:{ar:'c',en:'c'},3:{ar:'d',en:'d'},4:{ar:'e',en:'e'}},at:ts('2026-11-22T18:00:00')};
-const G=()=>({'x_2026-11-22':x22,'x_2026-11-23':{v:1,date:'2026-11-23',day:1,title:'ضهر وباي',ex:{0:{ar:'a',en:'a'},1:{ar:'b',en:'b'}},at:ts('2026-11-23T18:00:00')},
+const x22={v:1,date:'2026-11-22',day:7,title:'t',ex:{0:{ar:'a',en:'a'},1:{ar:'b',en:'b'},2:{ar:'c',en:'c'},3:{ar:'d',en:'d'},4:{ar:'e',en:'e'},5:{ar:'f',en:'f'},6:{ar:'g',en:'g'}},at:ts('2026-11-22T18:00:00')};
+const G=()=>({'x_2026-11-22':x22,'x_2026-11-23':{v:1,date:'2026-11-23',day:8,title:'ضهر وباي',ex:{0:{ar:'a',en:'a'},1:{ar:'b',en:'b'}},at:ts('2026-11-23T18:00:00')},
   s_last:{day:2,title:'رجلين (تأهيل أ)',start:ts('2026-11-17T18:00:00'),end:ts('2026-11-17T18:40:00'),minutes:40,date:'2026-11-17',items:[],sets:3,planned:15,skipped:0,overMin:0}});
 const seed=g=>{const d=load();d.gym=g;return JSON.stringify(d);};
 run(async b=>{for(const w of [390,1300]){console.log('== width',w);
@@ -12,12 +12,12 @@ run(async b=>{for(const w of [390,1300]){console.log('== width',w);
   let pg=await open('2026-11-25T18:00:00',G());
   ok('pos0 done',/done/.test(await cls(pg,0)));ok('pos1 part',/part/.test(await cls(pg,1)));
   const c2=await cls(pg,2);ok('pos2 neither',!/done|part/.test(c2),c2);
-  ok('week states',await pg.evaluate("JSON.stringify(__g5.week('2026-11-25').map(o=>o.state))")==='["done","part","none","none","none"]');
+  ok('week states',await pg.evaluate("JSON.stringify(__g5.week('2026-11-25').map(o=>o.state))")==='["done","part","none","none"]');
   await pg.evaluate("__g5.tab('history')");await pg.R(500);
-  ok('history title starts اليوم 2: ',(await pg.textContent('.g-hist .g-h-t')).startsWith('اليوم 2: '));
-  ok('history summary 2 من 5',(await pg.textContent('.g-hist summary .num')).includes('2 من 5'));
+  ok('history title starts الأربع: ',(await pg.textContent('.g-hist .g-h-t')).startsWith('الأربع: '));
+  ok('history summary 2 من 6',(await pg.textContent('.g-hist summary .num')).includes('2 من 6'));
   await pg.evaluate("__g5.tab('stats')");await pg.R(500);
-  ok('stats / 5',(await pg.textContent('.slp-tile b.num')).includes('/ 5'));
+  ok('stats / 4',(await pg.textContent('.slp-tile b.num')).includes('/ 4'));
   ok('stats muscle chart',await pg.evaluate("!!document.querySelector('.g-mus')"));
   await pg.evaluate("__g5.tab('mission')");await pg.R(500);
   ok('mission 2/5',(await pg.textContent('.gm-w .num')).trim()==='2/5',await pg.textContent('.gm-w .num'));

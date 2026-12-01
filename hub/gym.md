@@ -8,6 +8,7 @@
 - 17 Routine 6 to 5 days: push v1, pull v1, legs, push v2, pull v2. Legs alternate Rehab A and B by week parity.
 - 18 Progress: checked sets and days persist and clear only at the new week (weeks start Saturday).
 - Past sessions keep day index and names. No data change. Tests r66 to r68.
+- 1 Dec (item 33, module65): 4 day split Sat Upper A (idx 7), Wed Lower A (8), Thu Upper B (9), Fri Lower B (10); optional day 11 not on the strip; old days 0-6 kept for history. Food line defaults 190 g and 2400 to 2500 kcal. Tests r96, r66 to r68.
 ## Open
 - Strip knee-rehab text from the friend's gym zip? (asked 12 Nov)
 - Gym tiles narrow for Arabic names (backlog).
