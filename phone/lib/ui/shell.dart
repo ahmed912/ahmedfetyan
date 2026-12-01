@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import '../data/store.dart';
+import 'money_screen.dart';
 import 'theme.dart';
 
 /// Header, two text-only tabs (Gym, Money) in a swipeable PageView.
 class Shell extends StatefulWidget {
-  const Shell({super.key});
+  final Store? store;
+  const Shell({super.key, this.store});
 
   @override
   State<Shell> createState() => _ShellState();
@@ -60,7 +63,10 @@ class _ShellState extends State<Shell> {
               child: PageView(
                 controller: _pc,
                 onPageChanged: (i) => setState(() => _tab = i),
-                children: [_page('Gym'), _page('Money')],
+                children: [
+                  _page('Gym'),
+                  widget.store == null ? _page('Money') : MoneyScreen(widget.store!),
+                ],
               ),
             ),
             Row(children: [_tabBtn('Gym', 0), _tabBtn('Money', 1)]),

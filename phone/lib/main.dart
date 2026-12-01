@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
+import 'data/db.dart';
+import 'data/remote.dart';
+import 'data/store.dart';
+import 'data/sync.dart';
 import 'ui/login.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
@@ -11,7 +15,8 @@ import 'ui/toast.dart';
 class App extends StatelessWidget {
   final bool signedIn;
   final SignInFn? onSignIn;
-  const App({super.key, required this.signedIn, this.onSignIn});
+  final Store? store;
+  const App({super.key, required this.signedIn, this.onSignIn, this.store});
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +26,7 @@ class App extends StatelessWidget {
       theme: buildTheme(),
       themeMode: ThemeMode.dark,
       scaffoldMessengerKey: messengerKey,
-      home: signedIn ? const Shell() : LoginScreen(onSignIn: onSignIn),
+      home: signedIn ? Shell(store: store) : LoginScreen(onSignIn: onSignIn),
     );
   }
 }
@@ -42,11 +47,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   await Supabase.initialize(url: sbUrl, publishableKey: sbKey);
-  runApp(const ProviderScope(child: _Root()));
+  final db = await openPhoneDb();
+  final client = Supabase.instance.client;
+  final store = Store(db, uid: () => client.auth.currentUser?.id);
+  await store.load();
+  final eng = SyncEngine(SupabaseRemote(client), store,
+      uid: () => client.auth.currentUser?.id)
+    ..onToast = toast;
+  runApp(ProviderScope(child: _Root(store)));
+  eng.start();
+  eng.onResume();
 }
 
 class _Root extends StatefulWidget {
-  const _Root();
+  final Store store;
+  const _Root(this.store);
   @override
   State<_Root> createState() => _RootState();
 }
@@ -64,5 +79,5 @@ class _RootState extends State<_Root> {
   }
 
   @override
-  Widget build(BuildContext context) => App(signedIn: _in, onSignIn: _signIn);
+  Widget build(BuildContext context) => App(signedIn: _in, onSignIn: _signIn, store: widget.store);
 }
