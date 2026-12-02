@@ -1,0 +1,39 @@
+name: Telegram commands
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 minutes: run channel commands, plus the 07:00 and 19:00 Egypt runs
+  workflow_dispatch:
+
+concurrency:
+  group: tracker          # never runs at the same time as the tracker, so the state stays consistent
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  commands:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore tracker state
+        uses: actions/cache/restore@v4
+        with:
+          path: tracker/state
+          key: tracker-state-${{ github.run_id }}
+          restore-keys: tracker-state-
+      - name: Read and run commands
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WATCHLIST_CSV: ${{ secrets.WATCHLIST_CSV }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 tracker/commands.py
+      - name: Save tracker state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: tracker/state
+          key: tracker-state-${{ github.run_id }}

@@ -26,3 +26,9 @@ Edit the WATCHLIST_CSV secret. The watchlist stays in a secret because this repo
 
 ## Change news searches
 Edit tracker/news_queries.txt, one search per line.
+
+## Telegram commands
+Post a command in your channel. A GitHub job checks every 5 minutes, so replies take 5 to 15 minutes.
+The same job does the automatic runs at 07:00 and 19:00 Egypt time.
+Send /help in the channel for the full list: /run, /add, /remove, /list, /backup, /addsearch, /removesearch, /searches, /status.
+People added from Telegram live in the tracker state. Send /backup now and then and paste it into WATCHLIST_CSV to make them permanent.
