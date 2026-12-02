@@ -38,12 +38,17 @@ def http(url, data=None, timeout=60):
         return r.read()
 
 
+CURRENT = {}  # the loaded state, so watchlist() can apply Telegram /add and /remove
+
+
 def load_state():
+    global CURRENT
     try:
         with open(STATE) as f:
-            return json.load(f)
+            CURRENT = json.load(f)
     except Exception:
-        return {"seen": [], "first_run_done": {"posts": False, "news": False}}
+        CURRENT = {"seen": [], "first_run_done": {"posts": False, "news": False}}
+    return CURRENT
 
 
 def save_state(st):
@@ -64,8 +69,26 @@ def send(text):
 
 
 def watchlist():
+    """The WATCHLIST_CSV secret, plus people added and minus people removed from Telegram."""
     rows = list(csv.DictReader(io.StringIO(env("WATCHLIST_CSV"))))
-    return [r for r in rows if (r.get("profile_url") or "").startswith("http")]
+    rows += CURRENT.get("added", [])
+    removed = set(CURRENT.get("removed", []))
+    out, slugs = [], set()
+    for r in rows:
+        u = r.get("profile_url") or ""
+        sl = norm(u).split("/in/")[-1]
+        if u.startswith("http") and sl not in removed and sl not in slugs:
+            slugs.add(sl)
+            out.append(r)
+    return out
+
+
+def news_queries():
+    path = os.path.join(HERE, "news_queries.txt")
+    qs = [q.strip() for q in open(path) if q.strip() and not q.startswith("#")]
+    qs += CURRENT.get("news_added", [])
+    removed = {q.lower() for q in CURRENT.get("news_removed", [])}
+    return [q for q in dict.fromkeys(qs) if q.lower() not in removed]
 
 
 def pick(d, *keys):
@@ -175,8 +198,7 @@ def run_posts(st):
 
 
 def run_news(st):
-    path = os.path.join(HERE, "news_queries.txt")
-    queries = [q.strip() for q in open(path) if q.strip() and not q.startswith("#")]
+    queries = news_queries()
     first = not st["first_run_done"].get("news")
     new = 0
     for q in queries:

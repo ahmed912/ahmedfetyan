@@ -1,13 +1,16 @@
-name: LinkedIn tracker
+name: LinkedIn tracker (manual run)
+# Scheduled runs at 07:00 and 19:00 Egypt time happen inside the Telegram commands workflow.
 
 on:
-  schedule:
-    - cron: "0 5,17 * * *"   # twice a day, 07:00 and 19:00 Egypt time
   workflow_dispatch:
     inputs:
       mode:
         description: "posts, news or all"
         default: "all"
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
 
 permissions:
   contents: read
