@@ -2,8 +2,7 @@ name: LinkedIn tracker
 
 on:
   schedule:
-    - cron: "0 5 * * 0,3"     # LinkedIn posts: Sun and Wed, 07:00 Egypt time
-    - cron: "30 4 * * *"      # Funding news: daily, 06:30 Egypt time
+    - cron: "0 5 * * *"   # daily, 07:00 Egypt time: LinkedIn posts and funding news
   workflow_dispatch:
     inputs:
       mode:
@@ -27,11 +26,11 @@ jobs:
           restore-keys: tracker-state-
       - name: Run tracker
         env:
-          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '30 4 * * *' && 'news' || 'posts') }}
+          MODE: ${{ github.event.inputs.mode || 'all' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WATCHLIST_CSV: ${{ secrets.WATCHLIST_CSV }}
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 tracker/track.py
       - name: Save seen list
         if: always()

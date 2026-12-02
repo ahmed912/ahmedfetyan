@@ -1,8 +1,9 @@
 """LinkedIn and trigger tracker. Sends new items to a Telegram channel.
 
 Runs in GitHub Actions. Standard library only.
-Secrets (env): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, WATCHLIST_CSV, APIFY_TOKEN (optional).
-Mode (env MODE): "posts" = LinkedIn posts via Apify, "news" = Google News triggers, "all" = both.
+Secrets (env): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, WATCHLIST_CSV, GEMINI_API_KEY.
+All free: Gemini API free tier with Google Search grounding finds indexed LinkedIn posts.
+Mode (env MODE): "posts" = LinkedIn posts via Gemini search, "news" = Google News triggers, "all" = both.
 State: tracker/state/seen.json (kept in the Actions cache, never committed).
 Logs never print names or links, because the repository is public.
 """
@@ -11,9 +12,7 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "state", "seen.json")
-ACTOR = "datadoping~linkedin-profile-posts-scraper"
-BATCH = 4          # free tier of this actor: 4 profiles per run
-POSTS_PER_PROFILE = 10  # actor minimum
+BATCH = 6  # people per Gemini request: 36 people = 6 requests a day
 MAX_SEEN = 5000
 
 
@@ -77,46 +76,67 @@ def norm(u):
     return (u or "").split("?")[0].rstrip("/").lower()
 
 
+def slug(u):
+    return norm(u).split("/in/")[-1]
+
+
+def parse_json_list(text):
+    t = text.strip()
+    if "```" in t:
+        t = t.split("```")[1].removeprefix("json").strip()
+    i, j = t.find("["), t.rfind("]")
+    try:
+        return json.loads(t[i:j + 1]) if i >= 0 else []
+    except Exception:
+        return []
+
+
 def run_posts(st):
-    token = env("APIFY_TOKEN")
+    key = env("GEMINI_API_KEY")
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
     people = watchlist()
-    by_url = {norm(p["profile_url"]): p for p in people}
+    by_slug = {slug(p["profile_url"]): p for p in people}
     first = not st["first_run_done"].get("posts")
     new, errors = 0, 0
     for i in range(0, len(people), BATCH):
         batch = people[i:i + BATCH]
-        payload = json.dumps({"profiles": [p["profile_url"] for p in batch], "max_posts": POSTS_PER_PROFILE}).encode()
-        url = f"https://api.apify.com/v2/acts/{ACTOR}/run-sync-get-dataset-items?token={token}&timeout=280"
+        lines = "\n".join(f"- {p['name']}, {p['role']}, LinkedIn username: {slug(p['profile_url'])}" for p in batch)
+        prompt = (
+            "Use Google Search to find LinkedIn posts published in the last 3 days by each person below. "
+            "Search for example: site:linkedin.com/posts <username>. Their post URLs start with linkedin.com/posts/<username>_ .\n"
+            f"{lines}\n\n"
+            'Reply with ONLY a JSON array, one object per post found: {"username": "...", "url": "...", "date": "...", "summary": "one sentence"}. '
+            "Only include URLs you actually saw in search results. Never invent a URL. If nothing is found, reply []."
+        )
+        body = json.dumps({"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]}).encode()
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
         try:
-            items = json.loads(http(url, payload, timeout=300))
+            res = json.loads(http(url, body, timeout=120))
+            text = "".join(pt.get("text", "") for pt in res["candidates"][0]["content"]["parts"])
         except Exception as e:
             errors += 1
             print(f"Batch {i // BATCH + 1} failed:", type(e).__name__)
+            time.sleep(15)
             continue
-        for it in items if isinstance(items, list) else []:
-            link = pick(it, "url", "post_url", "postUrl", "share_url", "link")
-            if not link or link in st["seen"]:
+        for it in parse_json_list(text):
+            link = norm(str(it.get("url", "")))
+            user = str(it.get("username", "")).lower()
+            person = by_slug.get(user)
+            # Guard against made-up links: must be a post URL owned by that person.
+            if not person or f"linkedin.com/posts/{user}_" not in link or link in st["seen"]:
                 continue
             st["seen"].append(link)
             if first:
                 continue
-            author_url = norm(pick(it, "author.profile_url", "author.url", "author_profile_url", "profile_url", "profileUrl", "input"))
-            person = by_url.get(author_url)
-            if person is None:  # match by username if the actor returns one
-                user = str(pick(it, "author.username", "username", "author_username") or "").lower()
-                person = next((p for k, p in by_url.items() if user and k.endswith("/" + user)), None)
-            name = person["name"] if person else (pick(it, "author.name", "author_name", "authorName") or "Someone on your list")
-            tag = person["persona"] if person else "Watchlist"
-            role = person["role"] if person else ""
-            text = str(pick(it, "text", "content", "post_text", "postText", "commentary") or "").strip().replace("\n", " ")
-            when = pick(it, "posted_at.relative", "posted_at.date", "date", "postedAt", "time") or ""
-            msg = f"[{tag}] {name}" + (f" ({role})" if role else "") + f" posted {when}\n\n{text[:500]}{'...' if len(text) > 500 else ''}\n\nComment: {link}"
+            msg = (f"[{person['persona']}] {person['name']} ({person['role']}) posted {it.get('date', 'recently')}\n\n"
+                   f"{it.get('summary', '')}\n\nComment: https://www.{link.split('www.')[-1]}")
             send(msg)
             new += 1
+        time.sleep(15)  # free tier: stay under 5 requests a minute
     st["first_run_done"]["posts"] = True
     print(f"Posts: {new} new sent, {errors} failed batches, first run: {first}")
-    if errors:
-        send(f"Tracker note: {errors} LinkedIn batch(es) failed this run. Check the Actions log or your Apify credit.")
+    if errors == (len(people) + BATCH - 1) // BATCH:
+        send("Tracker note: every LinkedIn search failed today. Check the GEMINI_API_KEY secret or the Gemini free quota.")
 
 
 def run_news(st):
@@ -150,7 +170,7 @@ def main():
     mode = os.environ.get("MODE", "all")
     st = load_state()
     first_any = not any(st["first_run_done"].values())
-    if mode in ("posts", "all") and os.environ.get("APIFY_TOKEN"):
+    if mode in ("posts", "all") and os.environ.get("GEMINI_API_KEY"):
         run_posts(st)
     if mode in ("news", "all"):
         run_news(st)

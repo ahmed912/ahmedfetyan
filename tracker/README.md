@@ -2,18 +2,20 @@
 
 Sends new LinkedIn posts from the people on your watchlist, plus funding and event news, to a Telegram channel.
 
-- Posts: Sun and Wed 07:00 Egypt time, via Apify (free $5 a month covers about 36 profiles twice a week).
-- Triggers: daily 06:30 Egypt time, via Google News (free).
+- Daily at 07:00 Egypt time. Everything is free.
+- Posts: Gemini (free API key) searches Google for each person's new LinkedIn posts. It finds posts Google has indexed, usually within 1 to 3 days, not every post.
+- Triggers: Google News searches for new raises and events.
+- For instant and complete alerts, also open each profile on LinkedIn, Follow, and tap the bell.
 - First run sends nothing old, only a "Tracker is live" message.
 
 ## One-time setup (about 15 minutes, all free)
 1. Telegram: message @BotFather, send /newbot, copy the bot token.
 2. Create a private Telegram channel. Add the bot as admin. Get the channel ID by forwarding a channel post to @userinfobot (starts with -100).
-3. Apify: sign up free at apify.com, copy the API token from Settings > Integrations.
+3. Gemini: open aistudio.google.com, Get API key, Create API key (free, no card).
 4. GitHub: Settings > Secrets and variables > Actions > New repository secret. Add:
    - TELEGRAM_BOT_TOKEN
    - TELEGRAM_CHAT_ID
-   - APIFY_TOKEN
+   - GEMINI_API_KEY
    - WATCHLIST_CSV: paste the whole watchlist CSV (columns persona,name,role,profile_url).
 5. The schedule runs only from the default branch, so merge this branch into it.
 6. Actions tab > LinkedIn tracker > Run workflow, to start it now.
