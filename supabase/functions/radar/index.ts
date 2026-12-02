@@ -19,8 +19,18 @@ const TG = () => `https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN
 const CHAT = () => String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/radar`;
 
-const VOICE = `Ahmed Fetyan is a senior presentation designer and pitch deck specialist (1,900+ hours on high-stakes decks, clients raised $51M+, ex-doctor), based in Egypt, serving Gulf founders, executives, speakers and creative studios.
-Comment rules: 2 to 3 short sentences, plain words, no em dashes, no emojis, no hashtags, no praise openers like "Great post". Add one specific insight or question about storytelling, clarity, or how this lands in a deck, with investors, boards or audiences. Never pitch his services. Match the post's language (Arabic or English).`;
+const VOICE = `Ahmed Fetyan is a senior presentation designer and pitch deck specialist (1,900+ hours on high-stakes decks, clients raised $51M+, ex-doctor), based in Egypt, working with Gulf founders, executives, speakers and creative studios.
+How Ahmed comments: like a busy professional typing on his phone, not like AI.
+- 1 or 2 short sentences, 25 words at most.
+- Write in the language given for the post. Arabic posts: simple, natural Arabic that a Saudi or Emirati reader finds normal (no heavy classical style, no Egyptian slang). English posts: plain, conversational English.
+- React to one concrete detail from the post. Add a small real point from his work (decks, investors, boards, stage talks) only if it fits naturally.
+- Never: "Great post", "Love this", "This resonates", "Spot on", "Couldn't agree more", "Insightful", "Thanks for sharing", "In today's world", "game changer", "journey", "delve", "leverage", "unlock", "elevate", "crucial", "key takeaway", "it's not just X, it's Y", colons, em dashes, emojis, hashtags, rhetorical questions, lists, summaries of the post.
+- Never pitch his services.
+Examples of the tone:
+English: "Congrats on the round. The traction slide did most of the talking here."
+English: "The bit about cutting 40 slides to 12 is the part most teams skip."
+Arabic: "مبروك على الجولة، والقصة واضحة من أول سطر."
+Arabic: "نقطة تقليل المحتوى في العرض مهمة جداً، وكثير يغفلون عنها."`;
 
 // ---------- small helpers ----------
 async function setting(k: string) {
@@ -70,7 +80,7 @@ const bar = (pct: number, label: string) =>
 const TOOL_LABEL: Record<string, string> = {
   run_scan: "Starting the check", add_person: "Adding the person", remove_person: "Removing the person",
   list_people: "Reading your list", add_news_search: "Saving the search", remove_news_search: "Removing the search",
-  list_news_searches: "Reading your searches", get_usage: "Reading usage and credit",
+  list_news_searches: "Reading your searches", get_usage: "Reading usage and credit", set_alert_filter: "Saving your filter",
 };
 
 async function typing() {
@@ -177,6 +187,15 @@ async function startDirect(key: string, announce: boolean, days = 0) {
   }
 }
 
+const isArabic = (t: string) => (t.match(/[\u0600-\u06FF]/g) ?? []).length > (t.match(/[A-Za-z]/g) ?? []).length * 0.3;
+
+// Ahmed's targeting: which posts deserve a comment today.
+const SCORING = `Score each post 1 to 10 for how worth it is for Ahmed to comment today. Ahmed wants clients in Saudi Arabia and the UAE: founders raising money, executives presenting to boards or government, speakers with upcoming talks, creative studios with overflow work.
+High (8 to 10): the author is raising or just raised, launching, hiring, starting a new role, preparing a pitch, board meeting, bid, report or event talk, or posts about presentations, storytelling or design; original post by the author; Saudi or UAE context; a comment from a deck expert adds real value.
+Medium (5 to 7): relevant business update or opinion where a short, smart comment gets seen by the right people.
+Low (1 to 4): reposts, congratulations to others, personal or holiday posts, job ads for unrelated roles, generic motivation, politics, anything where a comment from Ahmed looks random.
+Also give "why": 4 to 8 words on why it matters for Ahmed.`;
+
 async function apifyDone(body: any, announce: boolean, look = false) {
   const run = body?.resource ?? {};
   if (run.status && run.status !== "SUCCEEDED") {
@@ -196,24 +215,42 @@ async function apifyDone(body: any, announce: boolean, look = false) {
     const p = (people ?? []).find((x: any) => slugOf(x.profile_url) === prof || slugOf(x.profile_url) === String(it.publicId ?? "").toLowerCase());
     posts.push({ p, name: p?.name ?? it.authorName ?? "Someone on your list", link, when: it.postedAt ?? "", text: String(it.text ?? "").slice(0, 1200) });
   }
-  // One Gemini call drafts comments for every new post (saves free quota).
-  let comments: string[] = [];
+  // One Gemini call scores every post and drafts a comment for each (saves free quota).
   posts.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-  posts.splice(25); // keep the channel readable
+  posts.splice(40);
+  let scored: any[] = [];
   if (posts.length) {
-    const list = posts.map((x, i) => `${i + 1}. ${x.name}: ${x.text}`).join("\n\n");
-    const res = await gemini({ contents: [{ parts: [{ text: `Write one LinkedIn comment Ahmed could post on each post below. ${VOICE}\nReply with ONLY a JSON array of strings, one comment per post, same order.\n\n${list}` }] }] }).catch(() => null);
-    comments = res ? jsonList(textOf(res)).map(String) : [];
+    const list = posts.map((x, i) => `${i + 1}. [language: ${isArabic(x.text) ? "Arabic" : "English"}] ${x.name}${x.p?.role ? " (" + x.p.role + ")" : ""}, persona ${x.p?.persona ?? "unknown"}:\n${x.text.slice(0, 700)}`).join("\n\n");
+    const res = await gemini({ contents: [{ parts: [{ text: `${SCORING}\n\nThen write one LinkedIn comment Ahmed could post on each. ${VOICE}\n\nReply with ONLY a JSON array, one object per post, same order: {"score": 1-10, "why": "...", "comment": "..."}\n\n${list}` }] }] }).catch(() => null);
+    scored = res ? jsonList(textOf(res)) : [];
   }
-  for (const [i, x] of posts.entries()) {
+  posts.forEach((x, i) => {
+    x.score = Number(scored[i]?.score ?? 5);
+    x.why = String(scored[i]?.why ?? "");
+    let c = String(scored[i]?.comment ?? "");
+    // The comment must be in the post's language, or it is dropped.
+    if (c && isArabic(x.text) !== isArabic(c)) c = "";
+    x.comment = c;
+  });
+  const limit = Number(await setting("max_alerts") ?? 5);
+  const minScore = Number(await setting("min_score") ?? 6);
+  posts.sort((a, b) => b.score - a.score || String(b.when).localeCompare(String(a.when)));
+  const top = posts.filter((x) => x.score >= minScore).slice(0, look ? limit * 2 : limit);
+  const rest = posts.filter((x) => !top.includes(x));
+  const comments = top.map((x) => x.comment || "(ask me to draft one)");
+  for (const [i, x] of top.entries()) {
     const when = x.when ? new Date(x.when).toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "recently";
     const who = x.p ? `<a href="${x.p.profile_url}">${esc(x.name)}</a>` : esc(x.name);
-    await send(`[${esc(x.p?.persona ?? "Watchlist")}] <b>${who}</b>${x.p?.role ? " (" + esc(x.p.role) + ")" : ""} posted ${esc(when)}\n\n${esc(x.text.slice(0, 600))}${x.text.length > 600 ? "..." : ""}\n\n<a href="${x.link}">Open the post</a>\n\n<b>Your comment (edit before posting):</b>\n${esc(comments[i] ?? "(ask me to draft one)")}`);
+    await send(`<b>${x.score}/10</b> [${esc(x.p?.persona ?? "Watchlist")}] <b>${who}</b>${x.p?.role ? " (" + esc(x.p.role) + ")" : ""} posted ${esc(when)}\n<i>${esc(x.why)}</i>\n\n${esc(x.text.slice(0, 500))}${x.text.length > 500 ? "..." : ""}\n\n<a href="${x.link}">Open the post</a>\n\n<b>Your comment:</b>\n${esc(comments[i])}`);
   }
-  await logUse("linkedin_posts", posts.length);
+  if (rest.length) {
+    const names = rest.slice(0, 15).map((x) => `<a href="${x.link}">${esc(x.name)}</a> ${x.score}/10`).join(", ");
+    await send(`Skipped ${rest.length} lower-value post(s): ${names}${rest.length > 15 ? ", ..." : ""}`);
+  }
+  await logUse("linkedin_posts", posts.length, `${top.length} sent`);
   const c = await apifyCredit();
   const line = c ? `\nApify credit: $${c.used.toFixed(2)} of $${c.limit.toFixed(2)} used this month.` : "";
-  if (announce) await send((posts.length ? `LinkedIn check done: ${posts.length} new post(s) above.` : "LinkedIn check done: no new posts since the last check.") + line);
+  if (announce) await send((posts.length ? `LinkedIn check done: ${posts.length} new post(s), top ${top.length} shown.` : "LinkedIn check done: no new posts since the last check.") + line);
   if (c && c.limit > 0 && c.used / c.limit >= 0.8 && (await setting("credit_warned")) !== c.cycle) {
     await setSetting("credit_warned", c.cycle);
     await send(`Usage warning: Apify credit is ${Math.round((c.used / c.limit) * 100)}% used ($${c.used.toFixed(2)} of $${c.limit.toFixed(2)}). It resets on ${c.resets}. If it runs out, LinkedIn checks pause until then; nothing is charged.`);
@@ -306,6 +343,8 @@ const TOOLS = [{
     { name: "remove_news_search", description: "Remove a Google News search.",
       parameters: { type: "OBJECT", properties: { q: { type: "STRING" } }, required: ["q"] } },
     { name: "list_news_searches", description: "List the Google News searches.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "set_alert_filter", description: "Change how many posts are sent per check (max_alerts, default 5) and the minimum score 1 to 10 (min_score, default 6).",
+      parameters: { type: "OBJECT", properties: { max_alerts: { type: "INTEGER" }, min_score: { type: "INTEGER" } } } },
     { name: "get_usage", description: "Usage and cost: Apify credit used this month, status of the last LinkedIn check, Gemini calls, chats, posts and news found in the last day and 30 days.",
       parameters: { type: "OBJECT", properties: {} } },
   ],
@@ -344,6 +383,11 @@ async function runTool(name: string, a: any, key: string, bg: (p: Promise<unknow
   if (name === "remove_news_search") { await db.from("news_queries").update({ active: false }).ilike("q", a.q); return { removed: a.q }; }
   if (name === "list_news_searches") { const { data } = await db.from("news_queries").select("q").eq("active", true); return { searches: data?.map((r: any) => r.q) }; }
   if (name === "get_usage") return await usage();
+  if (name === "set_alert_filter") {
+    if (a.max_alerts) await setSetting("max_alerts", String(Math.max(1, Math.min(20, Number(a.max_alerts)))));
+    if (a.min_score) await setSetting("min_score", String(Math.max(1, Math.min(10, Number(a.min_score)))));
+    return { max_alerts: await setting("max_alerts") ?? "5", min_score: await setting("min_score") ?? "6" };
+  }
   return { error: "unknown tool" };
 }
 
@@ -369,6 +413,8 @@ Automatic checks run at 07:00 and 19:00 Egypt time and read posts directly from 
 Format for Telegram HTML only: <b>bold</b> and <a href="URL">text</a>. Never use Markdown (no ** or #). Escape & < > in normal text.
 Every time you name a tracked person, make the name a link to their LinkedIn profile: <a href="profile_url">Name</a>.
 For posts from the last week or N days, call run_scan with days; for a normal "anything new" check, call it without days.
+Each check sends only the top posts by score (default 5, score 6 or more) and lists the rest as skipped. If he wants more or fewer, call set_alert_filter.
+When he writes a comment or DM for a post, use the post's language and follow the comment rules exactly.
 When he asks about usage, cost, credit or limits, call get_usage and answer in 3 to 5 short lines with numbers.
 Use the tools to run scans, add or remove people, and manage news searches. If he wants to add someone without a LinkedIn URL, ask for the URL.
 If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}`;
