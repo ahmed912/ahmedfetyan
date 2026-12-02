@@ -30,27 +30,40 @@ async function setting(k: string) {
 async function setSetting(k: string, v: string) {
   await db.from("settings").upsert({ k, v });
 }
-async function send(text: string) {
-  for (let i = 0; i < text.length; i += 3900) {
-    await fetch(`${TG()}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: CHAT(), text: text.slice(i, i + 3900), disable_web_page_preview: false }),
-    });
+const esc = (t: string) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const plain = (t: string) => t.replace(/<a href="([^"]+)">([^<]*)<\/a>/g, "$2 ($1)").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+function chunks(text: string) {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > 3900) {
+    const cut = rest.lastIndexOf("\n", 3900) > 0 ? rest.lastIndexOf("\n", 3900) : 3900;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
   }
+  out.push(rest);
+  return out;
+}
+async function tgCall(method: string, payload: any) {
+  const r = await fetch(`${TG()}/${method}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, parse_mode: "HTML", disable_web_page_preview: true }),
+  }).then((x) => x.json()).catch(() => ({ ok: false }));
+  if (r.ok) return r;
+  // Bad HTML from the model: send it as plain text instead of losing the message.
+  return await fetch(`${TG()}/${method}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, text: plain(payload.text), disable_web_page_preview: true }),
+  }).then((x) => x.json()).catch(() => ({ ok: false }));
+}
+async function send(text: string) {
+  for (const part of chunks(text)) await tgCall("sendMessage", { chat_id: CHAT(), text: part });
 }
 async function sendGet(text: string): Promise<number | null> {
-  const r = await fetch(`${TG()}/sendMessage`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: CHAT(), text }),
-  }).then((x) => x.json()).catch(() => ({}));
+  const r = await tgCall("sendMessage", { chat_id: CHAT(), text });
   return r?.result?.message_id ?? null;
 }
 async function edit(id: number, text: string) {
-  await fetch(`${TG()}/editMessageText`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: CHAT(), message_id: id, text, disable_web_page_preview: false }),
-  }).catch(() => {});
+  await tgCall("editMessageText", { chat_id: CHAT(), message_id: id, text });
 }
 const bar = (pct: number, label: string) =>
   `${"\u25B0".repeat(Math.round(pct / 10))}${"\u25B1".repeat(10 - Math.round(pct / 10))} ${pct}%\n${label}...`;
@@ -79,7 +92,7 @@ async function models(): Promise<string[]> {
   if (pinned) return pinned.split(",");
   const cached = await setting("gemini_models");
   const at = Number(await setting("gemini_models_at") ?? 0);
-  if (cached && Date.now() - at < 86400000) return JSON.parse(cached);
+  if (cached && Date.now() - at < 86400000 && JSON.parse(cached).length > 6) return JSON.parse(cached);
   let list: string[] = [];
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${Deno.env.get("GEMINI_API_KEY")}`);
@@ -92,25 +105,36 @@ async function models(): Promise<string[]> {
   const rank = (n: string) => (/lite/.test(n) ? 1 : 0) + (/preview/.test(n) ? 2 : 0) - (Number((n.match(/(\d+(\.\d+)?)/) ?? [0, 0])[1]) / 10);
   list.sort((x, y) => rank(x) - rank(y));
   if (!list.length) list = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
-  await setSetting("gemini_models", JSON.stringify(list.slice(0, 6)));
+  await setSetting("gemini_models", JSON.stringify(list.slice(0, 12)));
   await setSetting("gemini_models_at", String(Date.now()));
-  return list.slice(0, 6);
+  return list.slice(0, 12);
 }
 
-async function gemini(body: unknown): Promise<any> {
+// fast = chat: lite models first and the least thinking, so replies come back in a few seconds.
+function thinking(m: string) {
+  if (/^gemini-2\.5/.test(m)) return { thinkingBudget: /pro/.test(m) ? 128 : 0 };
+  if (/^gemini-[3-9]/.test(m)) return { thinkingLevel: "low" };
+  return null;
+}
+async function gemini(body: any, fast = false): Promise<any> {
   const reasons: string[] = [];
-  for (const m of await models()) {
+  let list = await models();
+  if (fast) list = [...list.filter((m) => /lite/.test(m)), ...list.filter((m) => !/lite/.test(m))];
+  for (const m of list.slice(0, 6)) {
+    let think = fast ? thinking(m) : null;
     for (let attempt = 0; attempt < 3; attempt++) {
+      const payload = think ? { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: think } } : body;
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${Deno.env.get("GEMINI_API_KEY")}`,
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
       );
       if (r.ok) { await logUse("gemini", 1, m); return await r.json(); }
       const err = (await r.json().catch(() => ({}))).error ?? {};
       const why = `${m}: ${r.status} ${err.status ?? ""} ${String(err.message ?? "").slice(0, 120)}`;
+      if (r.status === 400 && think && /think/i.test(String(err.message))) { think = null; continue; } // model rejects the setting
       if (String(err.message ?? "").includes("API key")) throw new Error(why);
       if ((r.status === 503 || r.status === 500) && attempt < 2) { await new Promise((s) => setTimeout(s, 2000 * (attempt + 1))); continue; }
-      if (r.status === 429 && attempt === 0 && !/per day|PerDay/i.test(String(err.message))) { await new Promise((s) => setTimeout(s, 15000)); continue; }
+      if (r.status === 429 && attempt === 0 && !/per day|PerDay/i.test(String(err.message))) { await new Promise((s) => setTimeout(s, fast ? 3000 : 15000)); continue; }
       reasons.push(why);
       break; // try the next model
     }
@@ -132,14 +156,17 @@ async function isNew(key: string) {
 // returned before, skipFirstRun records a baseline so day one is not flooded. About $0.002 per new post.
 const ACTOR = "accountable_eel~linkedin-profile-posts-lookup";
 
-async function startDirect(key: string, announce: boolean) {
+async function startDirect(key: string, announce: boolean, days = 0) {
   const token = Deno.env.get("APIFY_TOKEN");
   if (!token) { await send("Tracker note: APIFY_TOKEN is missing in the Supabase secrets."); return; }
   const { data: people } = await db.from("watchlist").select("profile_url").eq("active", true);
   const hook = btoa(JSON.stringify([{ eventTypes: ["ACTOR.RUN.SUCCEEDED", "ACTOR.RUN.FAILED", "ACTOR.RUN.TIMED_OUT"],
-    requestUrl: `${SELF}?task=apify_done&announce=${announce ? 1 : 0}&key=${key}` }]));
-  const input = { profileUrls: (people ?? []).map((p: any) => p.profile_url), maxPosts: 20, since: "2d",
-    deltaMode: true, deltaName: "icp-radar", skipFirstRun: true };
+    requestUrl: `${SELF}?task=apify_done&announce=${announce ? 1 : 0}&look=${days ? 1 : 0}&key=${key}` }]));
+  // Normal checks: only posts never returned before. Lookbacks ("last week"): everything in the window.
+  const input = days
+    ? { profileUrls: (people ?? []).map((p: any) => p.profile_url), maxPosts: 20, since: `${Math.min(days, 30)}d` }
+    : { profileUrls: (people ?? []).map((p: any) => p.profile_url), maxPosts: 20, since: "2d",
+      deltaMode: true, deltaName: "icp-radar", skipFirstRun: true };
   const r = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/runs?token=${token}&webhooks=${encodeURIComponent(hook)}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   });
@@ -150,7 +177,7 @@ async function startDirect(key: string, announce: boolean) {
   }
 }
 
-async function apifyDone(body: any, announce: boolean) {
+async function apifyDone(body: any, announce: boolean, look = false) {
   const run = body?.resource ?? {};
   if (run.status && run.status !== "SUCCEEDED") {
     await send(`Tracker note: the LinkedIn check ended with status ${run.status}. Check your Apify credit at console.apify.com.`);
@@ -162,13 +189,17 @@ async function apifyDone(body: any, announce: boolean) {
   const posts: any[] = [];
   for (const it of Array.isArray(items) ? items : []) {
     const link = String(it.postUrl ?? it.url ?? "");
-    if (!link || !(await isNew(norm(link)))) continue;
+    if (!link) continue;
+    const fresh = await isNew(norm(link));
+    if (!fresh && !look) continue; // lookbacks show posts again even if seen before
     const prof = slugOf(String(it.profileUrl ?? it.authorUrl ?? ""));
     const p = (people ?? []).find((x: any) => slugOf(x.profile_url) === prof || slugOf(x.profile_url) === String(it.publicId ?? "").toLowerCase());
     posts.push({ p, name: p?.name ?? it.authorName ?? "Someone on your list", link, when: it.postedAt ?? "", text: String(it.text ?? "").slice(0, 1200) });
   }
   // One Gemini call drafts comments for every new post (saves free quota).
   let comments: string[] = [];
+  posts.sort((a, b) => String(b.when).localeCompare(String(a.when)));
+  posts.splice(25); // keep the channel readable
   if (posts.length) {
     const list = posts.map((x, i) => `${i + 1}. ${x.name}: ${x.text}`).join("\n\n");
     const res = await gemini({ contents: [{ parts: [{ text: `Write one LinkedIn comment Ahmed could post on each post below. ${VOICE}\nReply with ONLY a JSON array of strings, one comment per post, same order.\n\n${list}` }] }] }).catch(() => null);
@@ -176,7 +207,8 @@ async function apifyDone(body: any, announce: boolean) {
   }
   for (const [i, x] of posts.entries()) {
     const when = x.when ? new Date(x.when).toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "recently";
-    await send(`[${x.p?.persona ?? "Watchlist"}] ${x.name}${x.p?.role ? " (" + x.p.role + ")" : ""} posted ${when}\n\n${x.text.slice(0, 600)}${x.text.length > 600 ? "..." : ""}\n\nOpen: ${x.link}\n\nYour comment (edit before posting):\n${comments[i] ?? "(ask me to draft one)"}`);
+    const who = x.p ? `<a href="${x.p.profile_url}">${esc(x.name)}</a>` : esc(x.name);
+    await send(`[${esc(x.p?.persona ?? "Watchlist")}] <b>${who}</b>${x.p?.role ? " (" + esc(x.p.role) + ")" : ""} posted ${esc(when)}\n\n${esc(x.text.slice(0, 600))}${x.text.length > 600 ? "..." : ""}\n\n<a href="${x.link}">Open the post</a>\n\n<b>Your comment (edit before posting):</b>\n${esc(comments[i] ?? "(ask me to draft one)")}`);
   }
   await logUse("linkedin_posts", posts.length);
   const c = await apifyCredit();
@@ -230,7 +262,7 @@ async function scanNews(announce: boolean) {
       if (!RELEVANT.test(title)) continue; // only funding, launches and speaker news, no general headlines
       if (!(await isNew("news:" + title.toLowerCase().slice(0, 120)))) continue;
       sent++;
-      await send(`[Trigger] ${title}\n\nFind the founder, ask me to add them, comment on their announcement.\n${m[2].trim()}`);
+      await send(`[Trigger] <b>${esc(title)}</b>\n\nFind the founder, ask me to add them, comment on their announcement.\n<a href="${m[2].trim()}">Read the news</a>`);
     }
   }
   await logUse("news_items", sent);
@@ -258,7 +290,8 @@ async function notify(text: string) {
 const TOOLS = [{
   functionDeclarations: [
     { name: "run_scan", description: "Check LinkedIn posts (read directly from LinkedIn) and/or funding news now. Results arrive in the channel within a few minutes.",
-      parameters: { type: "OBJECT", properties: { mode: { type: "STRING", enum: ["posts", "news", "all"] } }, required: ["mode"] } },
+      parameters: { type: "OBJECT", properties: { mode: { type: "STRING", enum: ["posts", "news", "all"] },
+        days: { type: "INTEGER", description: "Look back this many days (e.g. 7 for last week). Leave empty for a normal new-posts check." } }, required: ["mode"] } },
     { name: "add_person", description: "Start tracking a person. Needs their LinkedIn profile URL (linkedin.com/in/...).",
       parameters: { type: "OBJECT", properties: {
         profile_url: { type: "STRING" }, name: { type: "STRING" }, role: { type: "STRING" },
@@ -280,7 +313,7 @@ const TOOLS = [{
 
 async function runTool(name: string, a: any, key: string, bg: (p: Promise<unknown>) => void) {
   if (name === "run_scan") {
-    if (a.mode !== "news") bg(startDirect(key, true));
+    if (a.mode !== "news") bg(startDirect(key, true, Number(a.days ?? 0) > 2 ? Number(a.days) : 0));
     if (a.mode !== "posts") bg(fetch(`${SELF}?task=news&announce=1&key=${key}`, { method: "POST" }));
     return { started: a.mode, note: "Results will appear in the channel within a few minutes." };
   }
@@ -302,7 +335,7 @@ async function runTool(name: string, a: any, key: string, bg: (p: Promise<unknow
     return { removed: hits[0].name };
   }
   if (name === "list_people") {
-    let q = db.from("watchlist").select("persona,name,role").eq("active", true).order("persona");
+    let q = db.from("watchlist").select("persona,name,role,profile_url").eq("active", true).order("persona");
     if (a.persona) q = q.ilike("persona", `%${a.persona}%`);
     const { data } = await q;
     return { count: data?.length ?? 0, people: data };
@@ -323,21 +356,31 @@ async function chat(userText: string, key: string, bg: (p: Promise<unknown>) => 
     pct = Math.min(pct + 8, 90);
     lastTick = edit(pid, bar(pct, label));
   }, 1500);
-  await logUse("chat");
-  const { data: hist } = await db.from("messages").select("role,text").order("id", { ascending: false }).limit(16);
+  const [, { data: hist }, { count }] = await Promise.all([
+    logUse("chat"),
+    db.from("messages").select("role,text").order("id", { ascending: false }).limit(16),
+    db.from("watchlist").select("*", { count: "exact", head: true }).eq("active", true),
+  ]);
   const contents: any[] = (hist ?? []).reverse().map((m: any) => ({ role: m.role, parts: [{ text: m.text }] }));
   contents.push({ role: "user", parts: [{ text: userText }] });
-  const { count } = await db.from("watchlist").select("*", { count: "exact", head: true }).eq("active", true);
   const system = `You are ICP Radar, Ahmed's assistant inside his Telegram channel. Reply in the language he writes in (Egyptian or Gulf Arabic, or English). Be short and direct, no em dashes, no emojis, no cheerleading.
 You track ${count} LinkedIn people in four personas: Founders, Executives, Speakers, Creative directors, plus Google News searches for funding and events.
 Automatic checks run at 07:00 and 19:00 Egypt time and read posts directly from LinkedIn, so a post shows up at the next check, within about 12 hours. He can ask for a check any time.
+Format for Telegram HTML only: <b>bold</b> and <a href="URL">text</a>. Never use Markdown (no ** or #). Escape & < > in normal text.
+Every time you name a tracked person, make the name a link to their LinkedIn profile: <a href="profile_url">Name</a>.
+For posts from the last week or N days, call run_scan with days; for a normal "anything new" check, call it without days.
 When he asks about usage, cost, credit or limits, call get_usage and answer in 3 to 5 short lines with numbers.
 Use the tools to run scans, add or remove people, and manage news searches. If he wants to add someone without a LinkedIn URL, ask for the URL.
 If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}`;
   let reply = "";
+  const deadline = Date.now() + 40000;
   try {
     for (let step = 0; step < 4; step++) {
-      const res = await gemini({ systemInstruction: { parts: [{ text: system }] }, contents, tools: TOOLS });
+      if (Date.now() > deadline) { reply = "Google's Gemini is slow right now, so I stopped waiting. Ask me again in a minute."; break; }
+      const res = await Promise.race([
+        gemini({ systemInstruction: { parts: [{ text: system }] }, contents, tools: TOOLS }, true),
+        new Promise((_, no) => setTimeout(() => no(new Error("no answer within 40 seconds")), Math.max(5000, deadline - Date.now()))),
+      ]) as any;
       const parts = res?.candidates?.[0]?.content?.parts ?? [];
       const calls = parts.filter((p: any) => p.functionCall);
       if (!calls.length) { reply = parts.map((p: any) => p.text ?? "").join("").trim(); break; }
@@ -389,7 +432,7 @@ Deno.serve(async (req) => {
       return new Response(await r.text());
     }
     if (task === "direct") bg(startDirect(key, url.searchParams.get("announce") === "1"));
-    if (task === "apify_done") { const body = await req.json().catch(() => ({})); bg(apifyDone(body, url.searchParams.get("announce") === "1")); }
+    if (task === "apify_done") { const body = await req.json().catch(() => ({})); bg(apifyDone(body, url.searchParams.get("announce") === "1", url.searchParams.get("look") === "1")); }
     if (task === "news") bg(scanNews(url.searchParams.get("announce") === "1"));
     if (task === "notify") bg(notify((await req.text()).slice(0, 1500)));
     return new Response("ok");
