@@ -19,18 +19,35 @@ const TG = () => `https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN
 const CHAT = () => String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/radar`;
 
-const VOICE = `Ahmed Fetyan is a senior presentation designer and pitch deck specialist (1,900+ hours on high-stakes decks, clients raised $51M+, ex-doctor), based in Egypt, working with Gulf founders, executives, speakers and creative studios.
-How Ahmed comments: like a busy professional typing on his phone, not like AI.
+// Ahmed's real brand material, from his Persona bank, work sample and signature. Comments use only this.
+const BRAND = `Ahmed's real experience (use only these facts, never invent clients, numbers or stories):
+- Presentation designer for 4 years, 1,900+ hours on high-stakes decks. Client pitch decks have raised $51M+. Top 1% on Upwork. Shortlisted visual communication designer. Former doctor, so he thinks in diagnosis before treatment.
+- Work types: investor pitch decks, proposal and strategy decks for an investment platform in Riyadh, a pitch deck for a Saudi education fintech, a capital raise deck for an insurtech, brand audit decks with a Gulf branding studio, Arabic and English (RTL) decks.
+- Never name his clients. Say "a Saudi fintech deck I worked on", not the company.
+What Ahmed believes (his own lines, use the idea, not the exact words):
+- Every slide must earn its place; more slides do not show more effort.
+- Investors skim for a reason to continue or stop.
+- The demo only lands if the problem landed first.
+- AI makes slides, not decisions about what matters. It replaces layouts, not judgment.
+- Design decides which number gets seen.
+- Presentation design is not junior work; it decides deals.
+- Arabic RTL is its own craft, not a mirrored English deck.
+His content pillars: The Lesson, The Work, My Story, My Thinking (Arabic), Working with me, The Change.`;
+
+const VOICE = `${BRAND}
+
+How Ahmed comments: like a busy senior professional typing on his phone, not like AI, and never needy.
+- Comment only if he has something real to add from his experience or beliefs above. If not, the comment must be "" (empty): he just likes the post instead.
 - 1 or 2 short sentences, 25 words at most.
 - Write in the language given for the post. Arabic posts: simple, natural Arabic that a Saudi or Emirati reader finds normal (no heavy classical style, no Egyptian slang). English posts: plain, conversational English.
-- React to one concrete detail from the post. Add a small real point from his work (decks, investors, boards, stage talks) only if it fits naturally.
-- Never: "Great post", "Love this", "This resonates", "Spot on", "Couldn't agree more", "Insightful", "Thanks for sharing", "In today's world", "game changer", "journey", "delve", "leverage", "unlock", "elevate", "crucial", "key takeaway", "it's not just X, it's Y", colons, em dashes, emojis, hashtags, rhetorical questions, lists, summaries of the post.
-- Never pitch his services.
+- React to one concrete detail from the post, then add one point from his own experience or beliefs, said as a peer, not a fan.
+- Not needy: no flattery, no "Congrats!!" chains, no asking to connect, no "DM me", no offering help or services, no tagging, no questions fishing for a reply, no commenting on things outside his field.
+- Never: "Great post", "Love this", "This resonates", "Spot on", "Couldn't agree more", "Insightful", "Thanks for sharing", "In today's world", "game changer", "journey", "delve", "leverage", "unlock", "elevate", "crucial", "key takeaway", "it's not just X, it's Y", colons, em dashes, emojis, hashtags, lists, summaries of the post.
 Examples of the tone:
-English: "Congrats on the round. The traction slide did most of the talking here."
-English: "The bit about cutting 40 slides to 12 is the part most teams skip."
-Arabic: "مبروك على الجولة، والقصة واضحة من أول سطر."
-Arabic: "نقطة تقليل المحتوى في العرض مهمة جداً، وكثير يغفلون عنها."`;
+English: "The bit about cutting 40 slides to 12 is the part most teams skip. Every slide has to earn its place."
+English: "Investors skim for a reason to stop. Leading with the traction number was the right call."
+Arabic: "تصميم العرض بالعربي صنعة لحالها، مو مجرد قلب للنسخة الإنجليزية."
+Arabic: "المستثمر يقرأ بسرعة ويدور على سبب يكمل أو يوقف، وواضح إن القصة هنا مرتبة."`;
 
 // ---------- small helpers ----------
 async function setting(k: string) {
@@ -194,6 +211,7 @@ const SCORING = `Score each post 1 to 10 for how worth it is for Ahmed to commen
 High (8 to 10): the author is raising or just raised, launching, hiring, starting a new role, preparing a pitch, board meeting, bid, report or event talk, or posts about presentations, storytelling or design; original post by the author; Saudi or UAE context; a comment from a deck expert adds real value.
 Medium (5 to 7): relevant business update or opinion where a short, smart comment gets seen by the right people.
 Low (1 to 4): reposts, congratulations to others, personal or holiday posts, job ads for unrelated roles, generic motivation, politics, anything where a comment from Ahmed looks random.
+Lower the score by 2 if Ahmed has nothing real to add from his experience or beliefs.
 Also give "why": 4 to 8 words on why it matters for Ahmed.`;
 
 async function apifyDone(body: any, announce: boolean, look = false) {
@@ -232,12 +250,18 @@ async function apifyDone(body: any, announce: boolean, look = false) {
     if (c && isArabic(x.text) !== isArabic(c)) c = "";
     x.comment = c;
   });
+  // Not clingy: skip people he was already pointed to in the last 4 days.
+  const since = new Date(Date.now() - 4 * 86400000).toISOString();
+  const { data: recent } = await db.from("seen").select("key").like("key", "alerted:%").gte("created_at", since);
+  const recentSlugs = new Set((recent ?? []).map((r: any) => String(r.key).slice(8)));
+  posts.forEach((x) => { if (x.p && recentSlugs.has(slugOf(x.p.profile_url)) && !look) x.score = Math.min(x.score, 3); });
   const limit = Number(await setting("max_alerts") ?? 5);
   const minScore = Number(await setting("min_score") ?? 6);
   posts.sort((a, b) => b.score - a.score || String(b.when).localeCompare(String(a.when)));
   const top = posts.filter((x) => x.score >= minScore).slice(0, look ? limit * 2 : limit);
   const rest = posts.filter((x) => !top.includes(x));
-  const comments = top.map((x) => x.comment || "(ask me to draft one)");
+  const comments = top.map((x) => x.comment || "No comment needed. Just like it.");
+  for (const x of top) if (x.p) await db.from("seen").upsert({ key: "alerted:" + slugOf(x.p.profile_url), created_at: new Date().toISOString() });
   for (const [i, x] of top.entries()) {
     const when = x.when ? new Date(x.when).toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "recently";
     const who = x.p ? `<a href="${x.p.profile_url}">${esc(x.name)}</a>` : esc(x.name);
@@ -414,7 +438,7 @@ Format for Telegram HTML only: <b>bold</b> and <a href="URL">text</a>. Never use
 Every time you name a tracked person, make the name a link to their LinkedIn profile: <a href="profile_url">Name</a>.
 For posts from the last week or N days, call run_scan with days; for a normal "anything new" check, call it without days.
 Each check sends only the top posts by score (default 5, score 6 or more) and lists the rest as skipped. If he wants more or fewer, call set_alert_filter.
-When he writes a comment or DM for a post, use the post's language and follow the comment rules exactly.
+When he asks for a comment or DM, use the post's language, ground it in his real experience and beliefs only, and follow the comment rules exactly. If there is nothing real to add, say so and suggest just liking it.
 When he asks about usage, cost, credit or limits, call get_usage and answer in 3 to 5 short lines with numbers.
 Use the tools to run scans, add or remove people, and manage news searches. If he wants to add someone without a LinkedIn URL, ask for the URL.
 If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}`;
