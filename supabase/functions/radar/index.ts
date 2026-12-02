@@ -119,6 +119,7 @@ For "comment", write a LinkedIn comment Ahmed could post. ${VOICE}`;
 }
 
 // ---------- Google News triggers ----------
+const RELEVANT = /(raise[sd]?|funding|seed|series [a-c]|pre-seed|investment round|secures|backed|launch(es|ed)?|keynote|speakers?|summit|يجمع|تمويل|جولة|استثمار|يطلق|إطلاق)/i;
 async function scanNews(announce: boolean) {
   const { data } = await db.from("news_queries").select("q").eq("active", true);
   let sent = 0;
@@ -127,6 +128,7 @@ async function scanNews(announce: boolean) {
     const xml = await (await fetch(url)).text().catch(() => "");
     for (const m of xml.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>/g)) {
       const title = m[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").trim();
+      if (!RELEVANT.test(title)) continue; // only funding, launches and speaker news, no general headlines
       if (!(await isNew("news:" + title.toLowerCase().slice(0, 120)))) continue;
       sent++;
       await send(`[Trigger] ${title}\n\nFind the founder, ask me to add them, comment on their announcement.\n${m[2].trim()}`);
