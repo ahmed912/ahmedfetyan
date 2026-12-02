@@ -145,11 +145,20 @@ function thinking(m: string) {
   if (/^gemini-[3-9]/.test(m)) return { thinkingLevel: "low" };
   return null;
 }
-async function gemini(body: any, fast = false): Promise<any> {
+// Model sets by job, matched to the free daily limits on Ahmed's key (Dec 2026):
+// Flash Lite 3.5 and 3.1 allow 500 a day each, Gemma 4 allows 14,400, Flash 3.6/3.8 only 20.
+// chat needs tool calls (Gemini only); batch scoring is high volume; write is for comments, where quality matters most.
+const MODEL_SETS: Record<string, string[]> = {
+  chat: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.6-flash"],
+  batch: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it", "gemma-4-26b-it", "gemini-flash-lite-latest"],
+  write: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it"],
+};
+async function gemini(body: any, fast: boolean | "write" = false): Promise<any> {
   const reasons: string[] = [];
-  let list = await models();
-  if (fast) list = [...list.filter((m) => /lite/.test(m)), ...list.filter((m) => !/lite/.test(m))];
-  for (const m of list.slice(0, 6)) {
+  const pinned = Deno.env.get("GEMINI_MODELS");
+  const list = pinned ? pinned.split(",") : MODEL_SETS[fast === true ? "chat" : fast === "write" ? "write" : "batch"];
+  for (const m of list) {
+    if (/^gemma/.test(m) && (body.tools || body.systemInstruction)) continue;
     let think = fast ? thinking(m) : null;
     for (let attempt = 0; attempt < 3; attempt++) {
       const payload = think ? { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: think } } : body;
@@ -242,7 +251,7 @@ async function apifyDone(body: any, announce: boolean, look = false) {
   let scored: any[] = [];
   if (posts.length) {
     const list = posts.map((x, i) => `${i + 1}. [language: ${isArabic(x.text) ? "Arabic" : "English"}] ${x.name}${x.p?.role ? " (" + x.p.role + ")" : ""}, persona ${x.p?.persona ?? "unknown"}:\n${x.text.slice(0, 700)}`).join("\n\n");
-    const res = await gemini({ contents: [{ parts: [{ text: `${SCORING}\n\nThen write one LinkedIn comment Ahmed could post on each. ${VOICE}\n\nReply with ONLY a JSON array, one object per post, same order: {"score": 1-10, "why": "...", "comment": "..."}\n\n${list}` }] }] }).catch(() => null);
+    const res = await gemini({ contents: [{ parts: [{ text: `${SCORING}\n\nThen write one LinkedIn comment Ahmed could post on each. ${VOICE}\n\nReply with ONLY a JSON array, one object per post, same order: {"score": 1-10, "why": "...", "comment": "..."}\n\n${list}` }] }] }, "write").catch(() => null);
     scored = res ? jsonList(textOf(res)) : [];
   }
   posts.forEach((x, i) => {
@@ -582,8 +591,7 @@ async function runTool(name: string, a: any, key: string, bg: (p: Promise<unknow
   if (name === "get_usage") return await usage();
   if (name === "run_job_scan") {
     bg(fetch(`${SELF}?task=jobs&announce=1&key=${key}`, { method: "POST" }));
-    bg(fetch(`${SELF}?task=hiring&announce=1&key=${key}`, { method: "POST" }));
-    return { started: true, note: "Job matches and hiring posts arrive in the channel within a few minutes." };
+    return { started: true, note: "Job matches arrive in the channel within a few minutes. The open-web hiring-post search is paused: this Gemini key has no free Google Search quota. Hiring posts by tracked people are still caught in the LinkedIn checks." };
   }
   if (name === "add_job_search") { await db.from("job_searches").upsert({ q: a.q, active: true }); return { added: a.q }; }
   if (name === "remove_job_search") { await db.from("job_searches").update({ active: false }).ilike("q", a.q); return { removed: a.q }; }
