@@ -194,10 +194,29 @@ async function isNew(key: string) {
 // returned before, skipFirstRun records a baseline so day one is not flooded. About $0.002 per new post.
 const ACTOR = "accountable_eel~linkedin-profile-posts-lookup";
 
+// Hiring watchers: recruiters and design leads. Only their posts that mention hiring are fetched and paid for.
+const HIRING_WORDS = ["hiring", "we're hiring", "we are hiring", "looking for", "join our team", "open role", "vacancy",
+  "designer", "presentation", "pitch deck", "\u0646\u0628\u062d\u062b \u0639\u0646", "\u0645\u0637\u0644\u0648\u0628", "\u062a\u0648\u0638\u064a\u0641", "\u0641\u0631\u0635\u0629 \u0648\u0638\u064a\u0641\u064a\u0629", "\u0627\u0646\u0636\u0645"];
+
 async function startDirect(key: string, announce: boolean, days = 0) {
   const token = Deno.env.get("APIFY_TOKEN");
   if (!token) { await send("Tracker note: APIFY_TOKEN is missing in the Supabase secrets."); return; }
-  const { data: people } = await db.from("watchlist").select("profile_url").eq("active", true);
+  const { data: all } = await db.from("watchlist").select("profile_url,persona").eq("active", true);
+  const watchers = (all ?? []).filter((p: any) => p.persona === "Hiring watchers");
+  const people = (all ?? []).filter((p: any) => p.persona !== "Hiring watchers");
+  if (watchers.length) {
+    const wHook = btoa(JSON.stringify([{ eventTypes: ["ACTOR.RUN.SUCCEEDED", "ACTOR.RUN.FAILED", "ACTOR.RUN.TIMED_OUT"],
+      requestUrl: `${SELF}?task=apify_done&announce=0&look=${days ? 1 : 0}&key=${key}` }]));
+    const wInput = days
+      ? { profileUrls: watchers.map((p: any) => p.profile_url), maxPosts: 20, since: `${Math.min(days, 30)}d`, includeKeywords: HIRING_WORDS }
+      : { profileUrls: watchers.map((p: any) => p.profile_url), maxPosts: 20, since: "2d", includeKeywords: HIRING_WORDS,
+        deltaMode: true, deltaName: "icp-radar-hiring", skipFirstRun: true };
+    const wr = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/runs?token=${token}&webhooks=${encodeURIComponent(wHook)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wInput),
+    });
+    if (wr.ok) await logUse("apify_run", 1, `${watchers.length} hiring watchers`);
+    else await send(`Tracker note: could not start the hiring watchers check. Apify says: HTTP ${wr.status} ${String(((await wr.json().catch(() => ({}))).error ?? {}).message ?? "").slice(0, 300)}`);
+  }
   const hook = btoa(JSON.stringify([{ eventTypes: ["ACTOR.RUN.SUCCEEDED", "ACTOR.RUN.FAILED", "ACTOR.RUN.TIMED_OUT"],
     requestUrl: `${SELF}?task=apify_done&announce=${announce ? 1 : 0}&look=${days ? 1 : 0}&key=${key}` }]));
   // Normal checks: only posts never returned before. Lookbacks ("last week"): everything in the window.
@@ -223,6 +242,7 @@ High (8 to 10): the author is raising or just raised, launching, hiring, startin
 Medium (5 to 7): relevant business update or opinion where a short, smart comment gets seen by the right people.
 Low (1 to 4): reposts, congratulations to others, personal or holiday posts, job ads for unrelated roles, generic motivation, politics, anything where a comment from Ahmed looks random.
 Lower the score by 2 if Ahmed has nothing real to add from his experience or beliefs.
+Persona "Hiring watchers" are recruiters, HR and design leads: score their post 9 or 10 only if they are hiring for something that overlaps at least 80% with Ahmed's skills (presentations, pitch decks, PowerPoint, visual storytelling, data visualization, design for decks or reports, graphic or brand design with decks), remote or in Saudi Arabia or the UAE; start "why" with "HIRING:". Any other post from them scores 1.
 If the author says they are hiring or looking for someone whose skills overlap with presentation design, pitch decks, PowerPoint, visual storytelling, data visualization or design for decks (even if the role is not named exactly), give 10 and start "why" with "HIRING:".
 Also give "why": 4 to 8 words on why it matters for Ahmed.`;
 
@@ -531,7 +551,7 @@ const TOOLS = [{
     { name: "add_person", description: "Start tracking a person. Needs their LinkedIn profile URL (linkedin.com/in/...).",
       parameters: { type: "OBJECT", properties: {
         profile_url: { type: "STRING" }, name: { type: "STRING" }, role: { type: "STRING" },
-        persona: { type: "STRING", enum: ["Founders", "Executives", "Speakers", "Creative directors"] } },
+        persona: { type: "STRING", enum: ["Founders", "Executives", "Speakers", "Creative directors", "Hiring watchers"] } },
         required: ["profile_url", "name", "persona"] } },
     { name: "remove_person", description: "Stop tracking a person, by name or LinkedIn URL.",
       parameters: { type: "OBJECT", properties: { query: { type: "STRING" } }, required: ["query"] } },
@@ -626,7 +646,7 @@ async function chat(userText: string, key: string, bg: (p: Promise<unknown>) => 
   const contents: any[] = (hist ?? []).reverse().map((m: any) => ({ role: m.role, parts: [{ text: m.text }] }));
   contents.push({ role: "user", parts: [{ text: userText }] });
   const system = `You are ICP Radar, Ahmed's assistant inside his Telegram channel. Reply in the language he writes in (Egyptian or Gulf Arabic, or English). Be short and direct, no em dashes, no emojis, no cheerleading.
-You track ${count} LinkedIn people in four personas: Founders, Executives, Speakers, Creative directors, plus Google News searches for funding and events.
+You track ${count} LinkedIn people in five groups: Founders, Executives, Speakers, Creative directors, and Hiring watchers (recruiters, HR and design leads whose hiring posts are caught; add recruiters and hiring managers there), plus Google News searches for funding and events.
 Automatic checks run at 07:00 and 19:00 Egypt time and read posts directly from LinkedIn, so a post shows up at the next check, within about 12 hours. He can ask for a check any time.
 Format for Telegram HTML only: <b>bold</b> and <a href="URL">text</a>. Never use Markdown (no ** or #). Escape & < > in normal text.
 Every time you name a tracked person, make the name a link to their LinkedIn profile: <a href="profile_url">Name</a>.
