@@ -201,6 +201,14 @@ const HIRING_WORDS = ["hiring", "we're hiring", "we are hiring", "looking for", 
 async function startDirect(key: string, announce: boolean, days = 0) {
   const token = Deno.env.get("APIFY_TOKEN");
   if (!token) { await send("Tracker note: APIFY_TOKEN is missing in the Supabase secrets."); return; }
+  // Apify's free plan runs at most 5 jobs at once and each check uses 2, so never start a check while one is running.
+  const running = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/runs?status=RUNNING&limit=10&token=${token}`).then((r) => r.json()).catch(() => ({}));
+  const busy = (running?.data?.items ?? []).length;
+  if (busy) {
+    const since = running.data.items[0]?.startedAt ? Math.max(1, Math.round((Date.now() - Date.parse(running.data.items[0].startedAt)) / 60000)) : 0;
+    await send(`A LinkedIn check is already running${since ? ` (started ${since} min ago)` : ""}. Its results will arrive here when it finishes, usually within 5 minutes. No need to start another.`);
+    return;
+  }
   const { data: all } = await db.from("watchlist").select("profile_url,persona").eq("active", true);
   const watchers = (all ?? []).filter((p: any) => p.persona === "Hiring watchers");
   const people = (all ?? []).filter((p: any) => p.persona !== "Hiring watchers");
@@ -230,7 +238,9 @@ async function startDirect(key: string, announce: boolean, days = 0) {
   if (r.ok) await logUse("apify_run", 1, `${(people ?? []).length} profiles`);
   if (!r.ok) {
     const err = (await r.json().catch(() => ({}))).error ?? {};
-    await send(`Tracker note: could not start the LinkedIn check. Apify says: HTTP ${r.status} ${err.type ?? ""} ${err.message ?? ""}`.slice(0, 500));
+    await send((r.status === 402 && /concurrent/.test(String(err.type ?? err.message))
+      ? "Too many LinkedIn checks are running at once (the free Apify plan allows 5). Your credit is fine. Wait about 5 minutes and ask again."
+      : `Tracker note: could not start the LinkedIn check. Apify says: HTTP ${r.status} ${err.type ?? ""} ${err.message ?? ""}`).slice(0, 500));
   }
 }
 
@@ -650,7 +660,7 @@ You track ${count} LinkedIn people in five groups: Founders, Executives, Speaker
 Automatic checks run at 07:00 and 19:00 Egypt time and read posts directly from LinkedIn, so a post shows up at the next check, within about 12 hours. He can ask for a check any time.
 Format for Telegram HTML only: <b>bold</b> and <a href="URL">text</a>. Never use Markdown (no ** or #). Escape & < > in normal text.
 Every time you name a tracked person, make the name a link to their LinkedIn profile: <a href="profile_url">Name</a>.
-For posts from the last week or N days, call run_scan with days; for a normal "anything new" check, call it without days.
+For posts from the last week or N days, call run_scan with days; for a normal "anything new" check, call it without days. A normal check only returns posts made since the previous check, so "no new posts" right after another check is expected; suggest a 3-day lookback if he wants to see recent posts. Apify's free plan allows 5 runs at once, which is a run limit, not a money limit.
 Each check sends only the top posts by score (default 5, score 6 or more) and lists the rest as skipped. If he wants more or fewer, call set_alert_filter.
 When he asks for a comment or DM, use the post's language, ground it in his real experience and beliefs only, and follow the comment rules exactly. If there is nothing real to add, say so and suggest just liking it.
 You also run a job radar: remote roles that fit his CV, checked twice a day, best ones sent with who to contact and a connection note. Use run_job_scan when he asks for jobs now, and the job search tools to change titles or the filter.
