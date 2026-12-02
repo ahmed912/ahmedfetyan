@@ -1,0 +1,41 @@
+name: LinkedIn tracker
+
+on:
+  schedule:
+    - cron: "0 5 * * 0,3"     # LinkedIn posts: Sun and Wed, 07:00 Egypt time
+    - cron: "30 4 * * *"      # Funding news: daily, 06:30 Egypt time
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "posts, news or all"
+        default: "all"
+
+permissions:
+  contents: read
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore seen list
+        uses: actions/cache/restore@v4
+        with:
+          path: tracker/state
+          key: tracker-state-${{ github.run_id }}
+          restore-keys: tracker-state-
+      - name: Run tracker
+        env:
+          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '30 4 * * *' && 'news' || 'posts') }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WATCHLIST_CSV: ${{ secrets.WATCHLIST_CSV }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python3 tracker/track.py
+      - name: Save seen list
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: tracker/state
+          key: tracker-state-${{ github.run_id }}

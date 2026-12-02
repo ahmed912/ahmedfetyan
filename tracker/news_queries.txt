@@ -1,0 +1,13 @@
+# One Google News search per line. New results go to Telegram as [Trigger].
+# Founders persona: a fresh raise means a next-round deck.
+Saudi startup raises pre-seed
+Saudi startup raises seed
+Saudi startup Series A
+UAE startup raises seed
+UAE startup Series A
+Egypt startup raises seed
+# Speakers persona: events with speaker line-ups.
+Riyadh summit keynote speakers announced
+Dubai conference speakers announced
+# Executives persona: tenders and big launches.
+Saudi ministry launches strategy
