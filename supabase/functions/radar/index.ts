@@ -39,12 +39,36 @@ async function send(text: string) {
     });
   }
 }
+async function sendGet(text: string): Promise<number | null> {
+  const r = await fetch(`${TG()}/sendMessage`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: CHAT(), text }),
+  }).then((x) => x.json()).catch(() => ({}));
+  return r?.result?.message_id ?? null;
+}
+async function edit(id: number, text: string) {
+  await fetch(`${TG()}/editMessageText`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: CHAT(), message_id: id, text, disable_web_page_preview: false }),
+  }).catch(() => {});
+}
+const bar = (pct: number, label: string) =>
+  `${"\u25B0".repeat(Math.round(pct / 10))}${"\u25B1".repeat(10 - Math.round(pct / 10))} ${pct}%\n${label}...`;
+const TOOL_LABEL: Record<string, string> = {
+  run_scan: "Starting the check", add_person: "Adding the person", remove_person: "Removing the person",
+  list_people: "Reading your list", add_news_search: "Saving the search", remove_news_search: "Removing the search",
+  list_news_searches: "Reading your searches", get_usage: "Reading usage and credit",
+};
+
 async function typing() {
   await fetch(`${TG()}/sendChatAction`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: CHAT(), action: "typing" }),
   }).catch(() => {});
+}
+async function logUse(kind: string, units = 1, note = "") {
+  await db.from("usage_log").insert({ kind, units, note }).then(() => {}, () => {});
 }
 const norm = (u: string) => (u || "").split("?")[0].replace(/\/+$/, "").toLowerCase();
 const slugOf = (u: string) => norm(u).split("/in/").pop() ?? "";
@@ -81,7 +105,7 @@ async function gemini(body: unknown): Promise<any> {
         `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${Deno.env.get("GEMINI_API_KEY")}`,
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
       );
-      if (r.ok) return await r.json();
+      if (r.ok) { await logUse("gemini", 1, m); return await r.json(); }
       const err = (await r.json().catch(() => ({}))).error ?? {};
       const why = `${m}: ${r.status} ${err.status ?? ""} ${String(err.message ?? "").slice(0, 120)}`;
       if (String(err.message ?? "").includes("API key")) throw new Error(why);
@@ -119,6 +143,7 @@ async function startDirect(key: string, announce: boolean) {
   const r = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/runs?token=${token}&webhooks=${encodeURIComponent(hook)}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   });
+  if (r.ok) await logUse("apify_run", 1, `${(people ?? []).length} profiles`);
   if (!r.ok) {
     const err = (await r.json().catch(() => ({}))).error ?? {};
     await send(`Tracker note: could not start the LinkedIn check. Apify says: HTTP ${r.status} ${err.type ?? ""} ${err.message ?? ""}`.slice(0, 500));
@@ -153,7 +178,43 @@ async function apifyDone(body: any, announce: boolean) {
     const when = x.when ? new Date(x.when).toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "recently";
     await send(`[${x.p?.persona ?? "Watchlist"}] ${x.name}${x.p?.role ? " (" + x.p.role + ")" : ""} posted ${when}\n\n${x.text.slice(0, 600)}${x.text.length > 600 ? "..." : ""}\n\nOpen: ${x.link}\n\nYour comment (edit before posting):\n${comments[i] ?? "(ask me to draft one)"}`);
   }
-  if (announce) await send(posts.length ? `LinkedIn check done: ${posts.length} new post(s) above.` : "LinkedIn check done: no new posts since the last check.");
+  await logUse("linkedin_posts", posts.length);
+  const c = await apifyCredit();
+  const line = c ? `\nApify credit: $${c.used.toFixed(2)} of $${c.limit.toFixed(2)} used this month.` : "";
+  if (announce) await send((posts.length ? `LinkedIn check done: ${posts.length} new post(s) above.` : "LinkedIn check done: no new posts since the last check.") + line);
+  if (c && c.limit > 0 && c.used / c.limit >= 0.8 && (await setting("credit_warned")) !== c.cycle) {
+    await setSetting("credit_warned", c.cycle);
+    await send(`Usage warning: Apify credit is ${Math.round((c.used / c.limit) * 100)}% used ($${c.used.toFixed(2)} of $${c.limit.toFixed(2)}). It resets on ${c.resets}. If it runs out, LinkedIn checks pause until then; nothing is charged.`);
+  }
+}
+
+// ---------- usage ----------
+async function apifyCredit() {
+  try {
+    const j = await (await fetch(`https://api.apify.com/v2/users/me/limits?token=${Deno.env.get("APIFY_TOKEN")}`)).json();
+    const d = j.data ?? {};
+    return { used: Number(d.current?.monthlyUsageUsd ?? 0), limit: Number(d.limits?.maxMonthlyUsageUsd ?? 5),
+      cycle: String(d.monthlyUsageCycle?.startAt ?? "").slice(0, 10), resets: String(d.monthlyUsageCycle?.endAt ?? "").slice(0, 10) };
+  } catch { return null; }
+}
+async function lastRun() {
+  try {
+    const d = (await (await fetch(`https://api.apify.com/v2/acts/${ACTOR}/runs/last?token=${Deno.env.get("APIFY_TOKEN")}`)).json()).data ?? {};
+    return { status: d.status, started: d.startedAt, finished: d.finishedAt, costUsd: d.usageTotalUsd };
+  } catch { return null; }
+}
+async function usage() {
+  const since = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
+  const { data } = await db.from("usage_log").select("kind,units,at").gte("at", since(30));
+  const sum = (kind: string, days: number) => (data ?? []).filter((r: any) => r.kind === kind && r.at >= since(days)).reduce((a: number, r: any) => a + r.units, 0);
+  const kinds = ["gemini", "chat", "apify_run", "linkedin_posts", "news_items"];
+  return {
+    last_24h: Object.fromEntries(kinds.map((k) => [k, sum(k, 1)])),
+    last_30_days: Object.fromEntries(kinds.map((k) => [k, sum(k, 30)])),
+    apify_credit: await apifyCredit(),
+    last_linkedin_check: await lastRun(),
+    notes: "Gemini is the free API tier (limits set by Google, no cost). Apify free credit is $5 a month; at the limit checks pause, nothing is charged. Supabase and Telegram are free.",
+  };
 }
 
 // ---------- Google News triggers ----------
@@ -172,6 +233,7 @@ async function scanNews(announce: boolean) {
       await send(`[Trigger] ${title}\n\nFind the founder, ask me to add them, comment on their announcement.\n${m[2].trim()}`);
     }
   }
+  await logUse("news_items", sent);
   if (announce) await send(sent ? `News check done: ${sent} new item(s) above.` : "News check done: nothing new.");
 }
 
@@ -211,6 +273,8 @@ const TOOLS = [{
     { name: "remove_news_search", description: "Remove a Google News search.",
       parameters: { type: "OBJECT", properties: { q: { type: "STRING" } }, required: ["q"] } },
     { name: "list_news_searches", description: "List the Google News searches.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "get_usage", description: "Usage and cost: Apify credit used this month, status of the last LinkedIn check, Gemini calls, chats, posts and news found in the last day and 30 days.",
+      parameters: { type: "OBJECT", properties: {} } },
   ],
 }];
 
@@ -246,11 +310,20 @@ async function runTool(name: string, a: any, key: string, bg: (p: Promise<unknow
   if (name === "add_news_search") { await db.from("news_queries").upsert({ q: a.q, active: true }); return { added: a.q }; }
   if (name === "remove_news_search") { await db.from("news_queries").update({ active: false }).ilike("q", a.q); return { removed: a.q }; }
   if (name === "list_news_searches") { const { data } = await db.from("news_queries").select("q").eq("active", true); return { searches: data?.map((r: any) => r.q) }; }
+  if (name === "get_usage") return await usage();
   return { error: "unknown tool" };
 }
 
 async function chat(userText: string, key: string, bg: (p: Promise<unknown>) => void) {
-  await typing();
+  let pct = 5, label = "Thinking";
+  const pid = await sendGet(bar(pct, label));
+  let done = false, lastTick: Promise<void> = Promise.resolve();
+  const tick = setInterval(() => {
+    if (done || !pid) return;
+    pct = Math.min(pct + 8, 90);
+    lastTick = edit(pid, bar(pct, label));
+  }, 1500);
+  await logUse("chat");
   const { data: hist } = await db.from("messages").select("role,text").order("id", { ascending: false }).limit(16);
   const contents: any[] = (hist ?? []).reverse().map((m: any) => ({ role: m.role, parts: [{ text: m.text }] }));
   contents.push({ role: "user", parts: [{ text: userText }] });
@@ -258,6 +331,7 @@ async function chat(userText: string, key: string, bg: (p: Promise<unknown>) => 
   const system = `You are ICP Radar, Ahmed's assistant inside his Telegram channel. Reply in the language he writes in (Egyptian or Gulf Arabic, or English). Be short and direct, no em dashes, no emojis, no cheerleading.
 You track ${count} LinkedIn people in four personas: Founders, Executives, Speakers, Creative directors, plus Google News searches for funding and events.
 Automatic checks run at 07:00 and 19:00 Egypt time and read posts directly from LinkedIn, so a post shows up at the next check, within about 12 hours. He can ask for a check any time.
+When he asks about usage, cost, credit or limits, call get_usage and answer in 3 to 5 short lines with numbers.
 Use the tools to run scans, add or remove people, and manage news searches. If he wants to add someone without a LinkedIn URL, ask for the URL.
 If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}`;
   let reply = "";
@@ -270,17 +344,29 @@ If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}
       contents.push({ role: "model", parts });
       const responses = [];
       for (const c of calls) {
+        label = TOOL_LABEL[c.functionCall.name] ?? "Working";
+        pct = Math.max(pct, 40);
+        if (pid) await edit(pid, bar(pct, label));
         const out = await runTool(c.functionCall.name, c.functionCall.args ?? {}, key, bg);
         responses.push({ functionResponse: { name: c.functionCall.name, response: { result: out } } });
       }
       contents.push({ role: "user", parts: responses });
+      label = "Writing the answer";
     }
   } catch (e) {
     reply = `Gemini is not answering right now. Reasons from Google: ${(e as Error).message}`;
   }
   reply ||= "Done.";
+  done = true;
+  clearInterval(tick);
+  await lastTick; // a bar update still in flight must not land after the answer
   await db.from("messages").insert([{ role: "user", text: userText }, { role: "model", text: reply }]);
-  await send(reply);
+  if (pid) {
+    await edit(pid, reply.slice(0, 3900)); // the progress bar becomes the answer
+    if (reply.length > 3900) await send(reply.slice(3900));
+  } else {
+    await send(reply);
+  }
 }
 
 // ---------- entry ----------
