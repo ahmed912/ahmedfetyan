@@ -391,12 +391,15 @@ ${list}` }] }] }).catch(() => null);
 // ---------- "We're hiring" posts on LinkedIn (found through Google, free) ----------
 async function groundedSearch(prompt: string) {
   const body = { contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }] };
+  const reasons: string[] = [];
   for (const m of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) { // these allow free Google Search grounding
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${Deno.env.get("GEMINI_API_KEY")}`,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (r.ok) { await logUse("gemini", 1, m + " search"); return await r.json(); }
+    const err = (await r.json().catch(() => ({}))).error ?? {};
+    reasons.push(`${m}: ${r.status} ${String(err.message ?? "").slice(0, 120)}`);
   }
-  return await gemini(body);
+  try { return await gemini(body); } catch (e) { throw new Error([...reasons, (e as Error).message].join(" | ").slice(0, 600)); }
 }
 
 async function scanHiring(announce: boolean) {
@@ -405,7 +408,11 @@ async function scanHiring(announce: boolean) {
 Use Google Search to find LinkedIn posts from the last 14 days where a person or company says they are hiring or looking for someone whose skills overlap at least 80% with this candidate: presentation designer, pitch deck designer, PowerPoint or Google Slides expert, visual storyteller, executive or investor presentation designer, data visualization or report designer, graphic designer for decks. The post may not name the exact role. Prefer remote, Saudi Arabia or UAE.
 Search examples: site:linkedin.com/posts hiring "presentation designer"; site:linkedin.com/posts "looking for" "pitch deck" designer; site:linkedin.com/posts hiring powerpoint designer remote; site:linkedin.com/posts نبحث عن مصمم عروض تقديمية.
 Reply with ONLY a JSON array (empty if nothing real): {"url":"the linkedin.com/posts/... URL you saw","author":"","author_title":"","company":"","summary":"one line on what they need","score":1-10,"why":"6 to 12 words linking it to his CV","dm":"a short reply or DM in the post's language, under 200 characters, calm and senior, one real fact from his CV, no begging, no emojis"}
-Only include URLs you actually saw in the search results. Never invent a URL.`).catch(() => null);
+Only include URLs you actually saw in the search results. Never invent a URL.`).catch(async (e) => {
+    await logUse("hiring_error", 1, (e as Error).message.slice(0, 300));
+    if (announce) await send(`Hiring posts check failed. Google says: ${esc((e as Error).message)}`);
+    return null;
+  });
   const items = res ? jsonList(textOf(res)) : [];
   const min = Number(await setting("job_min") ?? 7);
   let sent = 0;
@@ -666,7 +673,10 @@ Deno.serve(async (req) => {
     if (task === "direct") bg(startDirect(key, url.searchParams.get("announce") === "1"));
     if (task === "apify_done") { const body = await req.json().catch(() => ({})); bg(apifyDone(body, url.searchParams.get("announce") === "1", url.searchParams.get("look") === "1")); }
     if (task === "news") bg(scanNews(url.searchParams.get("announce") === "1"));
-    if (task === "jobs") bg(scanJobs(url.searchParams.get("announce") === "1"));
+    if (task === "jobs") bg(scanJobs(url.searchParams.get("announce") === "1").catch(async (e) => {
+      await logUse("jobs_error", 1, String((e as Error)?.message ?? e).slice(0, 300));
+      await send(`Job check failed: ${esc(String((e as Error)?.message ?? e).slice(0, 300))}`);
+    }));
     if (task === "hiring") bg(scanHiring(url.searchParams.get("announce") === "1"));
     if (task === "notify") bg(notify((await req.text()).slice(0, 1500)));
     return new Response("ok");
