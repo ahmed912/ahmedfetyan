@@ -18,7 +18,6 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const TG = () => `https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN")}`;
 const CHAT = () => String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/radar`;
-const MODELS = (Deno.env.get("GEMINI_MODELS") ?? "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-latest").split(",");
 
 const VOICE = `Ahmed Fetyan is a senior presentation designer and pitch deck specialist (1,900+ hours on high-stakes decks, clients raised $51M+, ex-doctor), based in Egypt, serving Gulf founders, executives, speakers and creative studios.
 Comment rules: 2 to 3 short sentences, plain words, no em dashes, no emojis, no hashtags, no praise openers like "Great post". Add one specific insight or question about storytelling, clarity, or how this lands in a deck, with investors, boards or audiences. Never pitch his services. Match the post's language (Arabic or English).`;
@@ -50,23 +49,49 @@ async function typing() {
 const norm = (u: string) => (u || "").split("?")[0].replace(/\/+$/, "").toLowerCase();
 const slugOf = (u: string) => norm(u).split("/in/").pop() ?? "";
 
+// Models this key can use, read from Google once a day, fastest flash models first.
+async function models(): Promise<string[]> {
+  const pinned = Deno.env.get("GEMINI_MODELS");
+  if (pinned) return pinned.split(",");
+  const cached = await setting("gemini_models");
+  const at = Number(await setting("gemini_models_at") ?? 0);
+  if (cached && Date.now() - at < 86400000) return JSON.parse(cached);
+  let list: string[] = [];
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${Deno.env.get("GEMINI_API_KEY")}`);
+    const j = await r.json();
+    list = (j.models ?? [])
+      .filter((m: any) => (m.supportedGenerationMethods ?? []).includes("generateContent"))
+      .map((m: any) => String(m.name).replace("models/", ""))
+      .filter((n: string) => /flash/.test(n) && !/(image|tts|audio|live|thinking|exp|preview-0)/.test(n));
+  } catch { /* fall back below */ }
+  const rank = (n: string) => (/lite/.test(n) ? 1 : 0) + (/preview/.test(n) ? 2 : 0) - (Number((n.match(/(\d+(\.\d+)?)/) ?? [0, 0])[1]) / 10);
+  list.sort((x, y) => rank(x) - rank(y));
+  if (!list.length) list = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+  await setSetting("gemini_models", JSON.stringify(list.slice(0, 6)));
+  await setSetting("gemini_models_at", String(Date.now()));
+  return list.slice(0, 6);
+}
+
 async function gemini(body: unknown): Promise<any> {
-  let last = "";
-  for (const m of MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+  const reasons: string[] = [];
+  for (const m of await models()) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${Deno.env.get("GEMINI_API_KEY")}`,
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
       );
       if (r.ok) return await r.json();
       const err = (await r.json().catch(() => ({}))).error ?? {};
-      last = `${m}: HTTP ${r.status} ${err.status ?? ""} ${err.message ?? ""}`.slice(0, 300);
-      if (r.status === 429 && attempt === 0) { await new Promise((s) => setTimeout(s, 20000)); continue; }
-      if (String(err.message ?? "").includes("API key")) throw new Error(last);
+      const why = `${m}: ${r.status} ${err.status ?? ""} ${String(err.message ?? "").slice(0, 120)}`;
+      if (String(err.message ?? "").includes("API key")) throw new Error(why);
+      if ((r.status === 503 || r.status === 500) && attempt < 2) { await new Promise((s) => setTimeout(s, 2000 * (attempt + 1))); continue; }
+      if (r.status === 429 && attempt === 0 && !/per day|PerDay/i.test(String(err.message))) { await new Promise((s) => setTimeout(s, 15000)); continue; }
+      reasons.push(why);
       break; // try the next model
     }
   }
-  throw new Error(last);
+  throw new Error(reasons.join(" | ").slice(0, 700));
 }
 const textOf = (res: any) => (res?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
 function jsonList(t: string): any[] {
@@ -251,7 +276,7 @@ If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}
       contents.push({ role: "user", parts: responses });
     }
   } catch (e) {
-    reply = `Gemini error: ${(e as Error).message}`;
+    reply = `Gemini is not answering right now. Reasons from Google: ${(e as Error).message}`;
   }
   reply ||= "Done.";
   await db.from("messages").insert([{ role: "user", text: userText }, { role: "model", text: reply }]);
