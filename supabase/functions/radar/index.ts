@@ -3,12 +3,13 @@
 //
 // Routes (all on this one function, verify_jwt off, protected by checks below):
 //   POST /radar                      Telegram webhook (header X-Telegram-Bot-Api-Secret-Token must match)
-//   POST /radar?task=scan&b=0&key=   LinkedIn post scan, one batch per call, chains itself
+//   POST /radar?task=direct&key=     Start the Apify run that reads new LinkedIn posts directly
+//   POST /radar?task=apify_done&key= Apify calls this when the run ends; posts go to Telegram
 //   POST /radar?task=news&key=       Google News triggers
 //   POST /radar?task=notify&key=     A phone notification (MacroDroid) to turn into an instant alert
 //   GET  /radar?task=setup&key=      Points the Telegram webhook at this function
 //
-// Secrets set in the Supabase dashboard: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, GEMINI_API_KEY.
+// Secrets set in the Supabase dashboard: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, GEMINI_API_KEY, APIFY_TOKEN.
 // The shared key lives in the settings table (k = 'radar_key').
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -18,7 +19,6 @@ const TG = () => `https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN
 const CHAT = () => String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/radar`;
 const MODELS = (Deno.env.get("GEMINI_MODELS") ?? "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-latest").split(",");
-const BATCH = 6;
 
 const VOICE = `Ahmed Fetyan is a senior presentation designer and pitch deck specialist (1,900+ hours on high-stakes decks, clients raised $51M+, ex-doctor), based in Egypt, serving Gulf founders, executives, speakers and creative studios.
 Comment rules: 2 to 3 short sentences, plain words, no em dashes, no emojis, no hashtags, no praise openers like "Great post". Add one specific insight or question about storytelling, clarity, or how this lands in a deck, with investors, boards or audiences. Never pitch his services. Match the post's language (Arabic or English).`;
@@ -78,44 +78,57 @@ async function isNew(key: string) {
   return !error; // duplicate key = already seen
 }
 
-// ---------- LinkedIn post scan (one batch per call, then chains) ----------
-async function scanBatch(b: number, key: string) {
-  const { data: people } = await db.from("watchlist").select("*").eq("active", true).order("id");
-  const all = people ?? [];
-  const batch = all.slice(b * BATCH, b * BATCH + BATCH);
-  if (!batch.length) {
-    const found = Number(await setting("scan_found") ?? 0);
-    if (await setting("scan_announce") === "1") await send(found ? `Scan finished: ${found} new post(s) above.` : "Scan finished: no new posts found this time.");
-    await setSetting("scan_announce", "0");
+// ---------- LinkedIn posts, read directly from LinkedIn via Apify ----------
+// Actor accountable_eel/linkedin-profile-posts-lookup: deltaMode returns and bills only posts it has not
+// returned before, skipFirstRun records a baseline so day one is not flooded. About $0.002 per new post.
+const ACTOR = "accountable_eel~linkedin-profile-posts-lookup";
+
+async function startDirect(key: string, announce: boolean) {
+  const token = Deno.env.get("APIFY_TOKEN");
+  if (!token) { await send("Tracker note: APIFY_TOKEN is missing in the Supabase secrets."); return; }
+  const { data: people } = await db.from("watchlist").select("profile_url").eq("active", true);
+  const hook = btoa(JSON.stringify([{ eventTypes: ["ACTOR.RUN.SUCCEEDED", "ACTOR.RUN.FAILED", "ACTOR.RUN.TIMED_OUT"],
+    requestUrl: `${SELF}?task=apify_done&announce=${announce ? 1 : 0}&key=${key}` }]));
+  const input = { profileUrls: (people ?? []).map((p: any) => p.profile_url), maxPosts: 20, since: "2d",
+    deltaMode: true, deltaName: "icp-radar", skipFirstRun: true };
+  const r = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/runs?token=${token}&webhooks=${encodeURIComponent(hook)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  });
+  if (!r.ok) {
+    const err = (await r.json().catch(() => ({}))).error ?? {};
+    await send(`Tracker note: could not start the LinkedIn check. Apify says: HTTP ${r.status} ${err.type ?? ""} ${err.message ?? ""}`.slice(0, 500));
+  }
+}
+
+async function apifyDone(body: any, announce: boolean) {
+  const run = body?.resource ?? {};
+  if (run.status && run.status !== "SUCCEEDED") {
+    await send(`Tracker note: the LinkedIn check ended with status ${run.status}. Check your Apify credit at console.apify.com.`);
     return;
   }
-  if (b === 0) await setSetting("scan_found", "0");
-  const lines = batch.map((p: any) => `- ${p.name}, ${p.role}, LinkedIn username: ${slugOf(p.profile_url)}`).join("\n");
-  const prompt = `Use Google Search to find LinkedIn posts published in the last 3 days by each person below. Search for example: site:linkedin.com/posts <username>. Their post URLs start with linkedin.com/posts/<username>_ .
-${lines}
-
-Reply with ONLY a JSON array, one object per post found: {"username": "...", "url": "...", "date": "...", "summary": "one sentence", "comment": "..."}. Only include URLs you actually saw in search results. Never invent a URL. If nothing is found, reply [].
-
-For "comment", write a LinkedIn comment Ahmed could post. ${VOICE}`;
-  try {
-    const res = await gemini({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }] });
-    let found = 0;
-    for (const it of jsonList(textOf(res))) {
-      const user = String(it.username ?? "").toLowerCase();
-      const link = norm(String(it.url ?? ""));
-      const p = batch.find((x: any) => slugOf(x.profile_url) === user);
-      if (!p || !link.includes(`linkedin.com/posts/${user}_`)) continue; // guard against made-up links
-      if (!(await isNew(link))) continue;
-      found++;
-      await send(`[${p.persona}] ${p.name} (${p.role}) posted ${it.date ?? "recently"}\n\n${it.summary ?? ""}\n\nOpen: https://www.${link.split("www.").pop()}\n\nYour comment (edit before posting):\n${it.comment ?? ""}`);
-    }
-    await setSetting("scan_found", String(Number(await setting("scan_found") ?? 0) + found));
-  } catch (e) {
-    await send(`Tracker note: LinkedIn search failed for batch ${b + 1}. Reason: ${(e as Error).message}`);
+  const token = Deno.env.get("APIFY_TOKEN");
+  const items: any[] = await (await fetch(`https://api.apify.com/v2/datasets/${run.defaultDatasetId}/items?token=${token}&clean=true`)).json().catch(() => []);
+  const { data: people } = await db.from("watchlist").select("*").eq("active", true);
+  const posts: any[] = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const link = String(it.postUrl ?? it.url ?? "");
+    if (!link || !(await isNew(norm(link)))) continue;
+    const prof = slugOf(String(it.profileUrl ?? it.authorUrl ?? ""));
+    const p = (people ?? []).find((x: any) => slugOf(x.profile_url) === prof || slugOf(x.profile_url) === String(it.publicId ?? "").toLowerCase());
+    posts.push({ p, name: p?.name ?? it.authorName ?? "Someone on your list", link, when: it.postedAt ?? "", text: String(it.text ?? "").slice(0, 1200) });
   }
-  // next batch in a fresh call, after a pause for the free rate limit
-  await new Promise((s) => setTimeout(s, 13000));
-  await fetch(`${SELF}?task=scan&b=${b + 1}&key=${key}`, { method: "POST" }).catch(() => {});
+  // One Gemini call drafts comments for every new post (saves free quota).
+  let comments: string[] = [];
+  if (posts.length) {
+    const list = posts.map((x, i) => `${i + 1}. ${x.name}: ${x.text}`).join("\n\n");
+    const res = await gemini({ contents: [{ parts: [{ text: `Write one LinkedIn comment Ahmed could post on each post below. ${VOICE}\nReply with ONLY a JSON array of strings, one comment per post, same order.\n\n${list}` }] }] }).catch(() => null);
+    comments = res ? jsonList(textOf(res)).map(String) : [];
+  }
+  for (const [i, x] of posts.entries()) {
+    const when = x.when ? new Date(x.when).toLocaleString("en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "recently";
+    await send(`[${x.p?.persona ?? "Watchlist"}] ${x.name}${x.p?.role ? " (" + x.p.role + ")" : ""} posted ${when}\n\n${x.text.slice(0, 600)}${x.text.length > 600 ? "..." : ""}\n\nOpen: ${x.link}\n\nYour comment (edit before posting):\n${comments[i] ?? "(ask me to draft one)"}`);
+  }
+  if (announce) await send(posts.length ? `LinkedIn check done: ${posts.length} new post(s) above.` : "LinkedIn check done: no new posts since the last check.");
 }
 
 // ---------- Google News triggers ----------
@@ -157,7 +170,7 @@ async function notify(text: string) {
 // ---------- chat: Arabic or English, normal language ----------
 const TOOLS = [{
   functionDeclarations: [
-    { name: "run_scan", description: "Check LinkedIn posts and/or funding news now. Results arrive in the channel over the next few minutes.",
+    { name: "run_scan", description: "Check LinkedIn posts (read directly from LinkedIn) and/or funding news now. Results arrive in the channel within a few minutes.",
       parameters: { type: "OBJECT", properties: { mode: { type: "STRING", enum: ["posts", "news", "all"] } }, required: ["mode"] } },
     { name: "add_person", description: "Start tracking a person. Needs their LinkedIn profile URL (linkedin.com/in/...).",
       parameters: { type: "OBJECT", properties: {
@@ -178,7 +191,7 @@ const TOOLS = [{
 
 async function runTool(name: string, a: any, key: string, bg: (p: Promise<unknown>) => void) {
   if (name === "run_scan") {
-    if (a.mode !== "news") { await setSetting("scan_announce", "1"); bg(fetch(`${SELF}?task=scan&b=0&key=${key}`, { method: "POST" })); }
+    if (a.mode !== "news") bg(startDirect(key, true));
     if (a.mode !== "posts") bg(fetch(`${SELF}?task=news&announce=1&key=${key}`, { method: "POST" }));
     return { started: a.mode, note: "Results will appear in the channel within a few minutes." };
   }
@@ -219,7 +232,7 @@ async function chat(userText: string, key: string, bg: (p: Promise<unknown>) => 
   const { count } = await db.from("watchlist").select("*", { count: "exact", head: true }).eq("active", true);
   const system = `You are ICP Radar, Ahmed's assistant inside his Telegram channel. Reply in the language he writes in (Egyptian or Gulf Arabic, or English). Be short and direct, no em dashes, no emojis, no cheerleading.
 You track ${count} LinkedIn people in four personas: Founders, Executives, Speakers, Creative directors, plus Google News searches for funding and events.
-Automatic scans run at 07:00 and 19:00 Egypt time. New-post detection depends on Google indexing, so it is not instant; say so if asked.
+Automatic checks run at 07:00 and 19:00 Egypt time and read posts directly from LinkedIn, so a post shows up at the next check, within about 12 hours. He can ask for a check any time.
 Use the tools to run scans, add or remove people, and manage news searches. If he wants to add someone without a LinkedIn URL, ask for the URL.
 If he pastes a post or asks for a comment or DM, write it in his voice. ${VOICE}`;
   let reply = "";
@@ -264,7 +277,8 @@ Deno.serve(async (req) => {
       });
       return new Response(await r.text());
     }
-    if (task === "scan") bg(scanBatch(Number(url.searchParams.get("b") ?? 0), key));
+    if (task === "direct") bg(startDirect(key, url.searchParams.get("announce") === "1"));
+    if (task === "apify_done") { const body = await req.json().catch(() => ({})); bg(apifyDone(body, url.searchParams.get("announce") === "1")); }
     if (task === "news") bg(scanNews(url.searchParams.get("announce") === "1"));
     if (task === "notify") bg(notify((await req.text()).slice(0, 1500)));
     return new Response("ok");
