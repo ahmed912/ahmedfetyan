@@ -7,7 +7,7 @@ Mode (env MODE): "posts" = LinkedIn posts via Gemini search, "news" = Google New
 State: tracker/state/seen.json (kept in the Actions cache, never committed).
 Logs never print names or links, because the repository is public.
 """
-import csv, io, json, os, sys, time, urllib.parse, urllib.request
+import csv, io, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -100,9 +100,19 @@ def parse_json_list(text):
         return []
 
 
+def gemini_reason(e):
+    """Google's error message, without the request URL (which holds the key)."""
+    try:
+        err = json.loads(e.read()).get("error", {})
+        return f"{err.get('status', '')} {err.get('message', '')}".strip()[:300]
+    except Exception:
+        return ""
+
+
 def run_posts(st):
     key = env("GEMINI_API_KEY")
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    models = [m for m in os.environ.get("GEMINI_MODEL", "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-latest").split(",") if m]
+    last_reason = ""
     people = watchlist()
     by_slug = {slug(p["profile_url"]): p for p in people}
     first = not st["first_run_done"].get("posts")
@@ -119,13 +129,27 @@ def run_posts(st):
             + VOICE
         )
         body = json.dumps({"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]}).encode()
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
-        try:
-            res = json.loads(http(url, body, timeout=120))
-            text = "".join(pt.get("text", "") for pt in res["candidates"][0]["content"]["parts"])
-        except Exception as e:
+        text = None
+        for m in list(models):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={key}"
+            try:
+                res = json.loads(http(url, body, timeout=120))
+                text = "".join(pt.get("text", "") for pt in res["candidates"][0]["content"]["parts"])
+                break
+            except urllib.error.HTTPError as e:
+                reason = gemini_reason(e)
+                last_reason = f"{m}: HTTP {e.code} {reason}"
+                print(f"Batch {i // BATCH + 1} failed on {m}: HTTP {e.code} {reason}")
+                if e.code in (400, 403, 404) and "API key" not in reason and len(models) > 1:
+                    models.remove(m)  # model or tool not allowed on this key: try the next model
+                    continue
+                break
+            except Exception as e:
+                last_reason = f"{m}: {type(e).__name__}"
+                print(f"Batch {i // BATCH + 1} failed on {m}:", type(e).__name__)
+                break
+        if text is None:
             errors += 1
-            print(f"Batch {i // BATCH + 1} failed:", type(e).__name__)
             time.sleep(15)
             continue
         for it in parse_json_list(text):
@@ -147,7 +171,7 @@ def run_posts(st):
     st["first_run_done"]["posts"] = True
     print(f"Posts: {new} new sent, {errors} failed batches, first run: {first}")
     if errors == (len(people) + BATCH - 1) // BATCH:
-        send("Tracker note: every LinkedIn search failed today. Check the GEMINI_API_KEY secret or the Gemini free quota.")
+        send(f"Tracker note: every LinkedIn search failed. Reason from Gemini: {last_reason[:400]}")
 
 
 def run_news(st):
