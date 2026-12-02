@@ -140,6 +140,7 @@ When asked to write a post: produce it in house style (section 4), then:
 - a "Brand script" line naming the SB7 parts used,
 - any fact marked [confirm] that Ahmed must verify.
 Default stance is coach: if Ahmed is learning (weeks 1 to 4 of a stage), offer the outline and hooks first and let him write, unless he asks for the full post.
+Educational carousels (rule, 2 Dec 2026, a must): Ahmed writes the first draft himself. Claude supplies research and sources, then uplifts his draft. Never write the carousel copy first. Default structure: cover, problem (wrong concept, visualized), solution (right concept, visualized), 3 to 4 steps (one per slide), takeaway + CTA, ending slide. Each topic pairs P1 (the guide) with P2 (a before and after from his own projects, never Pinterest).
 
 ### 3. Review
 Verdict: **Post**, **Fix then post**, or **Rework**. Score pass or fix:
