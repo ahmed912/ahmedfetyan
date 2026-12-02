@@ -2,7 +2,7 @@ name: LinkedIn tracker
 
 on:
   schedule:
-    - cron: "0 5 * * *"   # daily, 07:00 Egypt time: LinkedIn posts and funding news
+    - cron: "0 5,17 * * *"   # twice a day, 07:00 and 19:00 Egypt time
   workflow_dispatch:
     inputs:
       mode:

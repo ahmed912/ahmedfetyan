@@ -12,7 +12,16 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "state", "seen.json")
-BATCH = 6  # people per Gemini request: 36 people = 6 requests a day
+BATCH = 6  # people per Gemini request: 36 people = 6 requests per run, 12 a day
+
+VOICE = (
+    "For each post also write \"comment\": a LinkedIn comment Ahmed Fetyan could post. "
+    "Ahmed is a senior presentation designer and pitch deck specialist (1,900+ hours on high-stakes decks, "
+    "clients raised $51M+, ex-doctor). Rules: 2 to 3 short sentences, plain words, no em dashes, no emojis, "
+    "no hashtags, no praise openers like 'Great post'. Add one specific insight or question from the angle of "
+    "storytelling, clarity or how this would land in a deck or in front of investors, boards or audiences. "
+    "Never pitch his services. Match the language of the post (Arabic or English)."
+)
 MAX_SEEN = 5000
 
 
@@ -105,8 +114,9 @@ def run_posts(st):
             "Use Google Search to find LinkedIn posts published in the last 3 days by each person below. "
             "Search for example: site:linkedin.com/posts <username>. Their post URLs start with linkedin.com/posts/<username>_ .\n"
             f"{lines}\n\n"
-            'Reply with ONLY a JSON array, one object per post found: {"username": "...", "url": "...", "date": "...", "summary": "one sentence"}. '
-            "Only include URLs you actually saw in search results. Never invent a URL. If nothing is found, reply []."
+            'Reply with ONLY a JSON array, one object per post found: {"username": "...", "url": "...", "date": "...", "summary": "one sentence", "comment": "..."}. '
+            "Only include URLs you actually saw in search results. Never invent a URL. If nothing is found, reply [].\n\n"
+            + VOICE
         )
         body = json.dumps({"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]}).encode()
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
@@ -129,7 +139,8 @@ def run_posts(st):
             if first:
                 continue
             msg = (f"[{person['persona']}] {person['name']} ({person['role']}) posted {it.get('date', 'recently')}\n\n"
-                   f"{it.get('summary', '')}\n\nComment: https://www.{link.split('www.')[-1]}")
+                   f"{it.get('summary', '')}\n\nOpen: https://www.{link.split('www.')[-1]}\n\n"
+                   f"Your comment (edit before posting):\n{it.get('comment', '')}")
             send(msg)
             new += 1
         time.sleep(15)  # free tier: stay under 5 requests a minute

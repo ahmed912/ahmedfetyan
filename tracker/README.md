@@ -2,7 +2,8 @@
 
 Sends new LinkedIn posts from the people on your watchlist, plus funding and event news, to a Telegram channel.
 
-- Daily at 07:00 Egypt time. Everything is free.
+- Twice a day, 07:00 and 19:00 Egypt time. Everything is free.
+- Each post comes with a suggested comment in your voice. Edit it, then post it.
 - Posts: Gemini (free API key) searches Google for each person's new LinkedIn posts. It finds posts Google has indexed, usually within 1 to 3 days, not every post.
 - Triggers: Google News searches for new raises and events.
 - For instant and complete alerts, also open each profile on LinkedIn, Follow, and tap the bell.
