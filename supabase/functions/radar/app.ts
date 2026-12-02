@@ -332,31 +332,44 @@ async function liDetail(id: string) {
 
 const peopleSearch = (kw: string) => "https://www.linkedin.com/search/results/people/?" + new URLSearchParams({ keywords: kw });
 
+// Stage 1: collect matching jobs into a queue (fast). Stage 2: score 10 at a time, each batch in its own short run.
 async function scanJobs(announce: boolean) {
   const { data: qs } = await db.from("job_searches").select("q").eq("active", true);
   const locations = ["Worldwide", "Saudi Arabia", "United Arab Emirates", "Egypt"];
-  let found: any[] = [];
-  // Searches run in small parallel rounds so a full scan fits the server time limit.
+  const found: any[] = [];
   for (const { q } of qs ?? []) {
     (await Promise.all(locations.map((loc) => liSearch(q, loc)))).forEach((r) => found.push(...r));
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 300));
   }
   (await Promise.all([...["presentation", "pitch deck", "powerpoint", "data visualization"].map(remotive), wwr()])).forEach((r) => found.push(...r));
   const liCount = found.filter((x) => x.source === "LinkedIn").length;
-  // de-duplicate, keep only relevant titles, skip jobs already sent
   const byId = new Map<string, any>();
   for (const j of found) if (JOB_TITLE_RE.test(j.title) && !byId.has(j.id)) byId.set(j.id, j);
-  const fresh: any[] = [];
-  for (const j of byId.values()) if (await isNew("job:" + j.id)) fresh.push(j);
-  fresh.splice(30);
-  for (let i = 0; i < fresh.length; i += 5) {
-    await Promise.all(fresh.slice(i, i + 5).map(async (j) => { if (j.liId && !j.desc) j.desc = await liDetail(j.liId); }));
-  }
+  // skip jobs already scored (marked only after scoring, so a cut-off run loses nothing)
+  const ids = [...byId.keys()];
+  const { data: seenRows } = ids.length ? await db.from("seen").select("key").in("key", ids.map((i) => "job:" + i)) : { data: [] };
+  const seenSet = new Set((seenRows ?? []).map((r: any) => String(r.key).slice(4)));
+  const fresh = ids.filter((i) => !seenSet.has(i)).map((i) => byId.get(i));
+  if (fresh.length) await db.from("job_queue").upsert(fresh.map((j) => ({ id: j.id, data: j })), { onConflict: "id", ignoreDuplicates: true });
+  await setSetting("job_run", JSON.stringify({ announce, found: fresh.length, sent: 0, skipped: 0, li: liCount }));
+  await fetch(`${SELF}?task=jobs_score&key=${await setting("radar_key")}`, { method: "POST" }).catch(() => {});
+}
 
-  let scored: any[] = [];
-  if (fresh.length) {
-    const list = fresh.map((j, i) => `${i + 1}. ${j.title} at ${j.company} (${j.location}, via ${j.source})\n${(j.desc ?? "").slice(0, 1200)}`).join("\n\n");
-    const res = await gemini({ contents: [{ parts: [{ text: `${JOB_PROFILE}
+async function scoreJobs() {
+  const { data: rows } = await db.from("job_queue").select("id,data").order("created_at").limit(10);
+  const run = JSON.parse((await setting("job_run")) ?? "{}");
+  if (!rows?.length) {
+    await logUse("jobs_found", run.found ?? 0, `${run.sent ?? 0} sent, ${run.li ?? 0} from LinkedIn`);
+    if (run.announce || run.sent) {
+      await send(`Job check done: ${run.found ?? 0} new matching job(s), ${run.sent ?? 0} worth applying${run.skipped ? `, ${run.skipped} skipped as weaker or not open from Egypt` : ""}.${run.li === 0 ? "\nNote: LinkedIn returned nothing this time (it may be limiting automated searches); other boards still ran." : ""}`);
+    }
+    await setSetting("job_run", "{}");
+    return;
+  }
+  const batch = rows.map((r: any) => r.data);
+  await Promise.all(batch.map(async (j: any) => { if (j.liId && !j.desc) j.desc = await liDetail(j.liId); }));
+  const list = batch.map((j: any, i: number) => `${i + 1}. ${j.title} at ${j.company} (${j.location}, via ${j.source})\n${(j.desc ?? "").slice(0, 1200)}`).join("\n\n");
+  const res = await gemini({ contents: [{ parts: [{ text: `${JOB_PROFILE}
 
 Score each job 1 to 10 for how good a next step it is for this candidate. 9 to 10: senior presentation or visual storytelling role at a Fortune 500, top consulting, bank or top agency, open to someone working from Egypt. 7 to 8: strong fit with a good employer. 5 to 6: partial fit. 1 to 4: wrong role, junior, or clearly not open to him.
 "eligible": "yes" if he can do it from Egypt (worldwide, EMEA, MENA, contract), "no" if it needs a specific country's residence or work authorization or is on-site, "unclear" if the post does not say.
@@ -367,24 +380,29 @@ Score each job 1 to 10 for how good a next step it is for this candidate. 9 to 1
 Reply with ONLY a JSON array, one object per job, same order: {"score":0,"eligible":"","tier":"","why":"","contacts":["",""],"note":""}
 
 ${list}` }] }] }).catch(() => null);
-    scored = res ? jsonList(textOf(res)) : [];
+  if (!res) { // Gemini busy: keep the queue and try again in a minute
+    await new Promise((r) => setTimeout(r, 60000));
+    await fetch(`${SELF}?task=jobs_score&key=${await setting("radar_key")}`, { method: "POST" }).catch(() => {});
+    return;
   }
-  fresh.forEach((j, i) => Object.assign(j, { score: Number(scored[i]?.score ?? 0), eligible: String(scored[i]?.eligible ?? "unclear"),
-    tier: String(scored[i]?.tier ?? "Other"), why: String(scored[i]?.why ?? ""), contacts: scored[i]?.contacts ?? [], note: String(scored[i]?.note ?? "") }));
-
+  const scored = jsonList(textOf(res));
   const max = Number(await setting("job_max") ?? 5);
   const min = Number(await setting("job_min") ?? 7);
-  const top = fresh.filter((j) => j.score >= min && j.eligible !== "no").sort((a, b) => b.score - a.score).slice(0, max);
-  for (const j of top) {
-    const people = [`${j.company} recruiter`, ...j.contacts.slice(0, 2).map((t: string) => `${j.company} ${t}`)]
-      .map((kw) => `<a href="${peopleSearch(kw)}">${esc(kw)}</a>`).join("\n");
-    await send(`<b>JOB ${j.score}/10</b> [${esc(j.tier)}] <b>${esc(j.title)}</b>\n${esc(j.company)}, ${esc(j.location)}. Open to you from Egypt: ${esc(j.eligible)}\n<i>${esc(j.why)}</i>\n\n<a href="${j.url}">Apply</a> (via ${esc(j.source)})\n\n<b>Who to contact:</b>\n${people}\n\n<b>Connection note:</b>\n${esc(j.note)}`);
+  for (const [i, j] of batch.entries()) {
+    Object.assign(j, { score: Number(scored[i]?.score ?? 0), eligible: String(scored[i]?.eligible ?? "unclear"),
+      tier: String(scored[i]?.tier ?? "Other"), why: String(scored[i]?.why ?? ""), contacts: scored[i]?.contacts ?? [], note: String(scored[i]?.note ?? "") });
+    await db.from("seen").upsert({ key: "job:" + j.id });
+    if (j.score >= min && j.eligible !== "no" && (run.sent ?? 0) < max * 2) {
+      run.sent = (run.sent ?? 0) + 1;
+      const people = [`${j.company} recruiter`, ...j.contacts.slice(0, 2).map((t: string) => `${j.company} ${t}`)]
+        .map((kw) => `<a href="${peopleSearch(kw)}">${esc(kw)}</a>`).join("\n");
+      await send(`<b>JOB ${j.score}/10</b> [${esc(j.tier)}] <b>${esc(j.title)}</b>\n${esc(j.company)}, ${esc(j.location)}. Open to you from Egypt: ${esc(j.eligible)}\n<i>${esc(j.why)}</i>\n\n<a href="${j.url}">Apply</a> (via ${esc(j.source)})\n\n<b>Who to contact:</b>\n${people}\n\n<b>Connection note:</b>\n${esc(j.note)}`);
+    } else run.skipped = (run.skipped ?? 0) + 1;
   }
-  await logUse("jobs_found", fresh.length, `${top.length} sent, ${liCount} from LinkedIn`);
-  if (announce || top.length) {
-    const rest = fresh.length - top.length;
-    await send(`Job check done: ${fresh.length} new matching job(s), ${top.length} worth applying${rest ? `, ${rest} skipped as weaker or not open from Egypt` : ""}.${liCount === 0 ? "\nNote: LinkedIn returned nothing this time (it may be limiting automated searches); other boards still ran." : ""}`);
-  }
+  await db.from("job_queue").delete().in("id", batch.map((j: any) => j.id));
+  await setSetting("job_run", JSON.stringify(run));
+  await new Promise((r) => setTimeout(r, 4000));
+  await fetch(`${SELF}?task=jobs_score&key=${await setting("radar_key")}`, { method: "POST" }).catch(() => {});
 }
 
 
@@ -678,6 +696,7 @@ Deno.serve(async (req) => {
       await send(`Job check failed: ${esc(String((e as Error)?.message ?? e).slice(0, 300))}`);
     }));
     if (task === "hiring") bg(scanHiring(url.searchParams.get("announce") === "1"));
+    if (task === "jobs_score") bg(scoreJobs().catch(async (e) => { await logUse("jobs_error", 1, String((e as Error)?.message ?? e).slice(0, 300)); }));
     if (task === "notify") bg(notify((await req.text()).slice(0, 1500)));
     return new Response("ok");
   }
