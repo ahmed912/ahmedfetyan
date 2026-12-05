@@ -142,6 +142,8 @@ When asked to write a post: produce it in house style (section 4), then:
 Default stance is coach: if Ahmed is learning (weeks 1 to 4 of a stage), offer the outline and hooks first and let him write, unless he asks for the full post.
 Educational carousels (rule, 2 Dec 2026, a must): Ahmed writes the first draft himself. Claude supplies research and sources, then uplifts his draft. Never write the carousel copy first. Default structure: cover, problem (wrong concept, visualized), solution (right concept, visualized), 3 to 4 steps (one per slide), takeaway + CTA, ending slide. Each topic pairs P1 (the guide) with P2 (a before and after from his own projects, never Pinterest).
 
+Carousel design (rule, 5 Dec 2026): dark theme on every slide (canvas #0E0E0F, white text, one amber mark). Type is the Thmanyah family only: Thmanyah Serif Display for short hooks (6 words or 2 lines max), Thmanyah Sans for long titles, labels and UI, Thmanyah Serif Text for body and pull lines. Claude owns text layout and style choice on every slide (Ahmed found it hard), and proposes copy refinements as doc suggestions, keeping his words. Margins 120, a 12-column grid on every slide, one series per Study pack module (one module a week).
+
 ### 3. Review
 Verdict: **Post**, **Fix then post**, or **Rework**. Score pass or fix:
 
