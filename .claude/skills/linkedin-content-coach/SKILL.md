@@ -194,6 +194,9 @@ Input: his Google Sheet "Content metrics" (tabs Posts log, Weekly, Dashboard; fi
 - Early months: judge content by its use in sales (posts sent in DMs and proposals, profile views after outreach, deals helped), not by founder likes.
 - Never fabricate numbers. Under 10 posts, say conclusions are early.
 - Predict reception as a range (low, medium, high) with the main risk, then compare with actual results after posting.
+- Two lanes (rule, 7 Dec 2026, from hub/results/2026-12-07-linkedin.md): peer utility posts (free tools, templates, how-tos) build reach and followers but reach peers; client stories build profile visits and leads. Plan about one of each per week and judge each by its own job.
+- No teaser without a delivery date, and deliver it. Never tell the same story twice in a row. Plain text hooks, no Unicode bold. End every post with one specific question.
+- Save each export analysis as hub/results/YYYY-MM-DD-linkedin.md and compare with the previous one.
 
 ### 8. Sell (the Clear Yes funnel)
 Layers: TOFU = SEE (unaware, problem aware), MOFU = TRUST (solution aware), BOFU = TALK + SHAPE (product and most aware), post-funnel = WIN + RETURN. Tag every post and idea with its layer; weekly mix about 40% TOFU, 40% MOFU, 20% BOFU (Tue, Thu, Arabic TOFU; Sun, Mon MOFU; Wed BOFU); never two BOFU posts in a row. Match the hook to the awareness level.
