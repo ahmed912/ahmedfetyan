@@ -18,5 +18,9 @@
 - Playwright in v3/*.js, harness v3/h.js, data via MOCKDATA env.
 - Run changed tests plus nearest; full suite before publish.
 ## Rollback
-- Delete the newest version's rows in app_code. Latest live: 1796827520 gym Day 1 to 4 cycle (previous 1796131572).
+- Delete the newest version's rows in app_code. Latest live: 1796828778 visible gym reset (previous 1796827520).
 - Data rollback: restore docs from the backup, or Settings > Undo task diet.
+## Android updates (9 Dec)
+- Phone app checks table public.app_release (version_code, version_name, url) on start and resume; newer code shows an update pill.
+- APKs live in public Storage bucket apk (board-<version>.apk). Release: bump pubspec build number, build, temp anon insert policy on storage.objects for that one file name, upload, drop policy, insert app_release row.
+- Live: 1.0.3 (code 4).
