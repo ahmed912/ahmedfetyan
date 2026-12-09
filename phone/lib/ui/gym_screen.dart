@@ -65,6 +65,16 @@ class _GymScreenState extends State<GymScreen> {
   Future<void> _write(String col, String id, Map<String, dynamic> d) =>
       widget.store.write(col, id, d);
 
+  Future<void> _reset() async {
+    final old = await resetCycle(_gym, widget.clock().millisecondsSinceEpoch, _write);
+    if (!mounted) return;
+    setState(() => _picked = 0);
+    undoBar(() {
+      undoReset(old, _write);
+      if (mounted) setState(() => _picked = null);
+    }, text: 'ابدأ من اليوم 1');
+  }
+
   void _goto(int pos) => setState(() => _picked = pos.clamp(0, 4));
 
   @override
@@ -100,7 +110,6 @@ class _GymScreenState extends State<GymScreen> {
     final full = curN > 0 && curDay >= 0 && curN >= p.slots(curDay);
     _setWake(widget.visible && !full);
     final kg = todayKg(gym, today);
-    final restChip = _picked == null && isRestWeekday(today);
     final lockName = curDay >= 0 && curDay < p.gym.length ? p.f(curDay) : '';
 
     String note = '';
@@ -134,6 +143,15 @@ class _GymScreenState extends State<GymScreen> {
               for (var i = 0; i < 5; i++)
                 Expanded(child: _stripBtn(p, i, pos, week0[i])),
             ]),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const Key('cycle-reset'),
+                onPressed: _reset,
+                child: Text('ابدأ من اليوم 1',
+                    style: bodyStyle(size: 12, color: C.muted)),
+              ),
+            ),
             const SizedBox(height: 12),
             Glass(
               child: Column(
@@ -143,17 +161,6 @@ class _GymScreenState extends State<GymScreen> {
                     Expanded(
                       child: Text(p.f(idx), style: headStyle(size: 22)),
                     ),
-                    if (restChip)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: C.accentSoft,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text('راحة النهارده',
-                            style: bodyStyle(size: 12, color: C.accent)),
-                      ),
                   ]),
                   const SizedBox(height: 4),
                   Text('${p.gym[idx]['g'] ?? ''}',
@@ -287,7 +294,7 @@ class _GymScreenState extends State<GymScreen> {
             return;
           }
           if (past) {
-            toast('اليوم ده اتعمل قبل كده الأسبوع ده.');
+            toast('اليوم ده اتعمل قبل كده في الدورة دي.');
             return;
           }
           tick(gym, p, pos, i, widget.clock(),

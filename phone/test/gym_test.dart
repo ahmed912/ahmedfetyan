@@ -29,13 +29,47 @@ void main() {
     expect(p.gym.length, 12);
   });
 
-  test('next', () {
+  test('names', () {
+    expect([for (var i = 7; i < 11; i++) p.t(i)],
+        ['اليوم 1', 'اليوم 2', 'اليوم 3', 'اليوم 4']);
+  });
+
+  test('next follows last done, no weekday logic', () {
     expect(nextPos({}, p, '2026-11-28'), 0);
-    expect(nextPos({}, p, '2026-12-02'), 1);
-    expect(nextPos({}, p, '2026-12-04'), 3);
-    expect(nextPos({}, p, '2026-12-01'), 0);
+    expect(nextPos({}, p, '2026-12-02'), 0);
     expect(nextPos(full(), p, '2026-11-30'), 1);
-    expect(nextPos(full(), p, '2026-12-07'), 0);
+    expect(nextPos(full(), p, '2026-12-08'), 1);
+    final d2 = {'x_2026-11-28': xdoc('2026-11-28', 8, p.slots(8))};
+    expect(nextPos(d2, p, '2026-12-01'), 2);
+  });
+
+  test('cycle completes then Day 1', () {
+    final g = {
+      for (var i = 0; i < 4; i++)
+        'x_2026-11-${20 + i}': {
+          ...xdoc('2026-11-${20 + i}', 7 + i, p.slots(7 + i)),
+          'at': 1000 + i
+        }
+    };
+    expect(nextPos(g, p, '2026-11-28'), 0);
+    expect(week(g, p, '2026-11-28').sublist(0, 4), List.filled(4, 'done'));
+  });
+
+  test('reset makes Day 1 next, undo restores', () async {
+    final g = {
+      'x_2026-11-28': {...xdoc('2026-11-28', 7, p.slots(7)), 'at': 1000}
+    };
+    expect(nextPos(g, p, '2026-12-01'), 1);
+    final w = <String, Map<String, dynamic>>{};
+    final old = await resetCycle(g, 9999999999999, (c, id, d) async {
+      g[id] = d;
+      w['$c/$id'] = d;
+    });
+    expect(w['gym/cycle'], {'from': 9999999999999});
+    expect(nextPos(g, p, '2026-12-01'), 0);
+    expect(week(g, p, '2026-12-01').sublist(0, 4), List.filled(4, 'none'));
+    await undoReset(old, (c, id, d) async => g[id] = d);
+    expect(nextPos(g, p, '2026-12-01'), 1);
   });
 
   test('tick and untick', () async {

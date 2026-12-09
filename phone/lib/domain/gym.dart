@@ -11,8 +11,14 @@ class GymProgram {
 
   factory GymProgram.fromJson(String s) {
     final j = jsonDecode(s) as Map;
+    final gy = [
+      for (final g in j['GYM'] as List) (g as Map).cast<String, dynamic>()
+    ];
+    for (var n = 0; n < 4; n++) {
+      if (7 + n < gy.length) gy[7 + n]['t'] = 'اليوم ${n + 1}';
+    }
     return GymProgram(
-      [for (final g in j['GYM'] as List) (g as Map).cast<String, dynamic>()],
+      gy,
       (j['MUSC'] as Map).cast<String, dynamic>(),
       [
         for (final r in j['GYM_RULES'] as List)
@@ -30,7 +36,6 @@ class GymProgram {
 typedef Docs = Map<String, Map<String, dynamic>>;
 
 const gymIdx = [7, 8, 9, 10, 11];
-const _trainWeekday = [6, 3, 4, 5]; // Sat, Wed, Thu, Fri for pos 0..3
 const weekdayNames = [
   'الاثنين',
   'الثلاثاء',
@@ -130,12 +135,48 @@ List<GymSession> sessions(Docs gym, GymProgram p) {
   return out;
 }
 
-/// First session of the week of [d] for [pos], or null.
+class CycleState {
+  final List<GymSession?> recs;
+  final List<bool> done;
+  final int last;
+  CycleState(this.recs, this.done, this.last);
+}
+
+int cycleFrom(Docs gym) {
+  final c = gym['cycle'];
+  return c == null ? 0 : _int(c['from']);
+}
+
+/// Day 1..4 cycle state as of [d]. Same walk as the web (module66.js).
+CycleState cycleState(Docs gym, GymProgram p, String d) {
+  final from = cycleFrom(gym);
+  final ss = sessions(gym, p)
+      .where((s) =>
+          s.date.compareTo(d) <= 0 && s.start >= from && posOf(s.day) >= 0 && posOf(s.day) < 4)
+      .toList()
+      .reversed; // oldest first
+  var recs = List<GymSession?>.filled(4, null);
+  var done = List<bool>.filled(4, false);
+  var last = -1;
+  for (final s in ss) {
+    final pos = posOf(s.day);
+    if (done.every((x) => x)) {
+      recs = List<GymSession?>.filled(4, null);
+      done = List<bool>.filled(4, false);
+    }
+    recs[pos] = s;
+    done[pos] = !s.ticks || s.sets >= s.planned;
+    last = pos;
+  }
+  return CycleState(recs, done, last);
+}
+
+/// Session for [pos] in the current cycle (pos 4 extra day: this week).
 GymSession? weekRec(Docs gym, GymProgram p, String d, int pos) {
+  if (pos < 4) return cycleState(gym, p, d).recs[pos];
   final ws = weekStart(d);
   final we = addDays(ws, 6);
-  final list = sessions(gym, p).reversed; // oldest first
-  for (final s in list) {
+  for (final s in sessions(gym, p).reversed) {
     if (s.date.compareTo(ws) >= 0 &&
         s.date.compareTo(we) <= 0 &&
         posOf(s.day) == pos) {
@@ -159,18 +200,24 @@ int nextPos(Docs gym, GymProgram p, String d) {
   if (nTicks(x) > 0 && posOf(_int(x!['day'], -1)) >= 0) {
     return posOf(_int(x['day']));
   }
-  final wd = parseIso(d).weekday;
-  final tw = _trainWeekday.indexOf(wd);
-  if (tw >= 0) return tw;
-  final w = week(gym, p, d);
-  for (var i = 0; i < 4; i++) {
-    if (w[i] != 'done') return i;
+  final c = cycleState(gym, p, d);
+  if (c.last < 0 || c.done.every((e) => e)) return 0;
+  for (var k = 1; k <= 4; k++) {
+    final q = (c.last + k) % 4;
+    if (!c.done[q]) return q;
   }
   return 0;
 }
 
-/// Today is a rest weekday (Sun, Mon, Tue).
-bool isRestWeekday(String d) => !_trainWeekday.contains(parseIso(d).weekday);
+/// Reset the cycle so Day 1 is next. Returns the previous doc for undo.
+Future<Map<String, dynamic>?> resetCycle(Docs gym, int ms, WriteFn write) async {
+  final old = gym['cycle'];
+  await write('gym', 'cycle', {'from': ms});
+  return old;
+}
+
+Future<void> undoReset(Map<String, dynamic>? old, WriteFn write) =>
+    write('gym', 'cycle', old ?? {'from': 0});
 
 Map<String, dynamic> prefsOf(Docs gym) => gym['prefs'] ?? {};
 
