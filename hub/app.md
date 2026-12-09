@@ -25,5 +25,5 @@
 - APKs live in public Storage bucket apk (board-<version>.apk). Release: bump pubspec build number, build, temp anon insert policy on storage.objects for that one file name, upload, drop policy, insert app_release row.
 - Live: 1.0.3 (code 4).
 ## Timer Log (9 Dec)
-- Standalone app: https://ahmed-timer-log.netlify.app (source timer/, Netlify site ahmed-timer-log). Saves to Supabase table time_log via rpc tl_add (anon, upsert by id).
+- Standalone app: https://ahmed-timer.netlify.app (source timer/, Netlify site ahmed-timer-log). Saves to Supabase table time_log via rpc tl_add (anon, upsert by id).
 - Sheet "Time Log" (1T2zgDRhsZ3j8sl5W3H8UvEXneTBJWiqMsSYzkr8Qb8A) pulls Log!A2 =IMPORTDATA(edge function tl-csv with token). Needs "Allow access" once in the sheet.

@@ -58,7 +58,10 @@ label{display:block;color:var(--mu);font-size:13px;margin:8px 0 4px}
   <div class="sub" id="syncSt" style="text-align:left;margin-top:8px"></div>
   <button class="btn q" id="syncNow">Sync now</button>
 </details>
+<div id="err" style="display:none;color:#d9a46b;font-size:13px;padding:8px"></div>
 <script>
+window.onerror=function(m,u,l){var e=document.getElementById("err");e.style.display="block";e.textContent="Error: "+m+" (line "+l+")";};
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){while(this.firstChild)this.removeChild(this.firstChild);for(var i=0;i<arguments.length;i++)this.append(arguments[i]);};
 const AREAS=["Project","Brand","Learning","Other"],PRE=[25,50,90];
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -100,6 +103,6 @@ let busy=false;async function sync(){if(busy||!navigator.onLine)return list();co
     if(r.ok){xs.forEach(e=>e.synced=true);save()}}catch(e){}busy=false;list()}
 $("syncNow").onclick=sync;
 addEventListener("online",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden){view();sync()}});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
 view();sync();
 </script></body></html>
