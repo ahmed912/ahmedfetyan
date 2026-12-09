@@ -143,13 +143,27 @@ class _GymScreenState extends State<GymScreen> {
               for (var i = 0; i < 5; i++)
                 Expanded(child: _stripBtn(p, i, pos, week0[i])),
             ]),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: const Key('cycle-reset'),
-                onPressed: _reset,
-                child: Text('ابدأ من اليوم 1',
-                    style: bodyStyle(size: 12, color: C.muted)),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: InkWell(
+                  key: const Key('cycle-reset'),
+                  onTap: _reset,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: C.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: C.accent),
+                    ),
+                    child: Text('ابدأ من اليوم 1',
+                        style: bodyStyle(size: 14, w: FontWeight.w500)),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),

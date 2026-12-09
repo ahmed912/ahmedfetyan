@@ -2,4 +2,5 @@
 .g4-target:active{opacity:.7}
 .g4-rest{margin-inline-start:8px;vertical-align:middle}
 .g5-week button{min-width:0;font-size:12px}
-.g6-reset{display:block;margin:-6px auto 12px;background:none;border:0;color:var(--muted);font-size:12px;padding:6px 10px}
+.g6-reset{display:block;margin:8px 0 12px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text,inherit);font-size:14px;cursor:pointer}
+.g6-reset:active{opacity:.7}

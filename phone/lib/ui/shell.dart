@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show WidgetsBindingObserver, WidgetsBinding, AppLifecycleState;
 import 'package:material_ui/material_ui.dart';
+import 'update_pill.dart';
 import '../data/store.dart';
 import 'capture_bar.dart';
 import 'gym_screen.dart';
@@ -14,12 +16,27 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
   final _pc = PageController();
   int _tab = 0;
+  final _upd = UpdateController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.store != null) _upd.check();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed && widget.store != null) _upd.check();
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _upd.dispose();
     _pc.dispose();
     super.dispose();
   }
@@ -61,6 +78,7 @@ class _ShellState extends State<Shell> {
       body: SafeArea(
         child: Column(
           children: [
+            if (widget.store != null) UpdatePill(_upd),
             if (widget.store != null) CaptureBar(widget.store!),
             Expanded(
               child: PageView(
