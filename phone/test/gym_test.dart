@@ -55,6 +55,17 @@ void main() {
     expect(week(g, p, '2026-11-28').sublist(0, 4), List.filled(4, 'done'));
   });
 
+  test('two week gap keeps state, no date reset', () {
+    final g = {
+      'x_2026-11-14': {...xdoc('2026-11-14', 7, p.slots(7)), 'at': 1000},
+      'x_2026-11-15': {...xdoc('2026-11-15', 8, p.slots(8)), 'at': 2000},
+    };
+    expect(nextPos(g, p, '2026-11-30'), 2);
+    expect(week(g, p, '2026-11-30').sublist(0, 4),
+        ['done', 'done', 'none', 'none']);
+    expect(nextPos(g, p, '2026-12-14'), 2);
+  });
+
   test('reset makes Day 1 next, undo restores', () async {
     final g = {
       'x_2026-11-28': {...xdoc('2026-11-28', 7, p.slots(7)), 'at': 1000}
