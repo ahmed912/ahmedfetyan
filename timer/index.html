@@ -54,9 +54,7 @@ label{display:block;color:var(--mu);font-size:13px;margin:8px 0 4px}
   <div class="areas" id="sAreas"></div>
 </div>
 <div class="card"><h1>Today</h1><ul id="list"></ul></div>
-<details class="card"><summary>Settings</summary>
-  <label for="hook">Google Sheet link (from Apps Script, ends with /exec)</label>
-  <input id="hook" placeholder="https://script.google.com/macros/s/.../exec">
+<details class="card"><summary>Sync</summary>
   <div class="sub" id="syncSt" style="text-align:left;margin-top:8px"></div>
   <button class="btn q" id="syncNow">Sync now</button>
 </details>
@@ -95,12 +93,12 @@ function list(){const td=ymd(new Date()),xs=E.filter(e=>ymd(new Date(e.start))==
   $("list").replaceChildren(...(xs.length?xs.map(e=>{const li=document.createElement("li");if(!e.synced)li.className="unsync";
     const w=document.createElement("span");w.className="w";w.textContent=e.what;const d=document.createElement("span");d.className="d";d.textContent=t12(new Date(e.start))+" · "+e.area+(e.done?" · "+e.done:"");
     const m=document.createElement("span");m.className="m";m.textContent=e.minutes+" min";li.append(w,m,d);return li}):[Object.assign(document.createElement("li"),{textContent:"Nothing yet today."})]));
-  const n=E.filter(e=>!e.synced).length;$("syncSt").textContent=!S.hook?"Not linked to the sheet yet.":n?n+" waiting to send.":"All sent to the sheet."}
-const ser=d=>(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5;
-async function sync(){if(!S.hook||!navigator.onLine)return list();const xs=E.filter(e=>!e.synced);if(!xs.length)return list();
-  const rows=xs.map(e=>{const d=new Date(e.start);return {id:e.id,date:ser(d),start:(d.getHours()*60+d.getMinutes())/1440,minutes:e.minutes,area:e.area,what:e.what,done:e.done}});
-  try{await fetch(S.hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({rows})});xs.forEach(e=>e.synced=true);save()}catch(e){}list()}
-$("hook").value=S.hook||"";$("hook").onchange=()=>{S.hook=$("hook").value.trim();save();sync()};$("syncNow").onclick=sync;
+  const n=E.filter(e=>!e.synced).length;$("syncSt").textContent=n?n+" waiting to send.":"All saved. The sheet updates by itself."}
+const SB="https://nycgqujjlwwhomuuudnx.supabase.co",SK="sb_publishable_TsoK2XSajUiINQtl-st1_g_Y-ykHIBR";
+let busy=false;async function sync(){if(busy||!navigator.onLine)return list();const xs=E.filter(e=>!e.synced);if(!xs.length)return list();busy=true;
+  try{const r=await fetch(SB+"/rest/v1/rpc/tl_add",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+SK,"Content-Type":"application/json"},body:JSON.stringify({p_rows:xs.map(e=>({id:e.id,start_ms:e.start,minutes:e.minutes,area:e.area,what:e.what,done:e.done}))})});
+    if(r.ok){xs.forEach(e=>e.synced=true);save()}}catch(e){}busy=false;list()}
+$("syncNow").onclick=sync;
 addEventListener("online",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden){view();sync()}});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 view();sync();
