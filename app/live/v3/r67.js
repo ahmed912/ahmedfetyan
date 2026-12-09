@@ -4,7 +4,7 @@ const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(x!==undefined&&!c?' '+x:''
 const ts=s=>Date.parse(s);
 const ex7={};for(let i=0;i<7;i++)ex7[i]={ar:'a',en:'a'};
 const X=(date,day,n)=>{const ex={};for(let i=0;i<n;i++)ex[i]={ar:'a',en:'a'};return {v:1,date,day,title:'t',ex,at:ts(date+'T18:00:00')};};
-const full=(date,day)=>X(date,day,day===7?7:6);
+const full=(date,day)=>X(date,day,[7,6,7,6][day-7]);
 const seed=g=>{const d=load();d.gym=g;return JSON.stringify(d);};
 const J=(pg,e)=>pg.evaluate(`JSON.stringify(${e})`);
 run(async b=>{for(const w of [390,1300]){console.log('== width',w);

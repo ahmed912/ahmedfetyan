@@ -2,7 +2,7 @@
 const {openp,run,shot}=require('./h.js');const {load,reloadKeep}=require('./dmlib.js');
 const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(x!==undefined&&!c?' '+x:''));if(!c)process.exitCode=1;};
 const ts=s=>Date.parse(s);
-const seed=()=>{const d=load();d.gym={s_old1:{day:0,title:'صدر وكتف وتراي',start:ts('2026-11-10T18:00:00'),end:ts('2026-11-10T18:40:00'),minutes:40,date:'2026-11-10',items:[{slot:0,m:'chest',ar:'بنش بريس مستوي',en:'Flat Bench Press',alt:0,target:'3 × 6-8',sets:[{w:60,r:8,at:1}]}],sets:1,planned:15,skipped:0,overMin:0}};return JSON.stringify(d);};
+const seed=()=>{const d=load();d.gym={s_old1:{day:0,title:'صدر وكتف وتراي',start:ts('2026-11-10T18:00:00'),end:ts('2026-11-10T18:40:00'),minutes:40,date:'2026-11-10',items:[{slot:0,m:'chest',ar:'بنش بريس مستوي',en:'Flat Bench Press',alt:0,target:'3 × 6-8',sets:[{w:60,r:8,at:1}]}],sets:1,planned:15,skipped:0,overMin:0},'x_2026-11-22':{v:1,date:'2026-11-22',day:7,title:'t',ex:{0:{ar:'a',en:'a'},1:{ar:'b',en:'b'},2:{ar:'c',en:'c'},3:{ar:'d',en:'d'},4:{ar:'e',en:'e'},5:{ar:'f',en:'f'},6:{ar:'g',en:'g'}},at:ts('2026-11-22T18:00:00')}};return JSON.stringify(d);};
 const X="window.__data.gym['x_2026-11-25']";
 run(async b=>{for(const w of [390,1300]){console.log('== width',w);
   const pg=await openp(b,w,{when:'2026-11-25T18:30:00',sb:true,real:seed()});
