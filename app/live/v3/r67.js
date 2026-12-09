@@ -1,24 +1,45 @@
-// Round 67: 4-day order (Sat, Wed, Thu, Fri) by weekday, rest-day pick, optional day 11 stays off the strip
+// Round 67: Day 1 to 4 cycle (not weekday): names, next-after-last across weeks, done ticked, cycle completes then Day 1, reset
 const {openp,run}=require('./h.js');const {load}=require('./dmlib.js');
 const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(x!==undefined&&!c?' '+x:''));if(!c)process.exitCode=1;};
 const ts=s=>Date.parse(s);
-const x21={v:1,date:'2026-11-21',day:7,title:'t',ex:{0:{ar:'a',en:'a'},1:{ar:'b',en:'b'},2:{ar:'c',en:'c'},3:{ar:'d',en:'d'},4:{ar:'e',en:'e'},5:{ar:'f',en:'f'},6:{ar:'g',en:'g'}},at:ts('2026-11-21T18:00:00')};
+const ex7={};for(let i=0;i<7;i++)ex7[i]={ar:'a',en:'a'};
+const X=(date,day,n)=>{const ex={};for(let i=0;i<n;i++)ex[i]={ar:'a',en:'a'};return {v:1,date,day,title:'t',ex,at:ts(date+'T18:00:00')};};
+const full=(date,day)=>X(date,day,day===7?7:6);
 const seed=g=>{const d=load();d.gym=g;return JSON.stringify(d);};
 const J=(pg,e)=>pg.evaluate(`JSON.stringify(${e})`);
 run(async b=>{for(const w of [390,1300]){console.log('== width',w);
   const open=async(when,g)=>{const pg=await openp(b,w,{when,sb:true,real:seed(g)});await pg.evaluate("__g5.open()");await pg.clock.runFor(800);await pg.waitForTimeout(200);return pg;};
+  const clean=pg=>pg.errs.filter(x=>!x.includes('ERR_FAILED')).length===0;
   let pg=await open('2026-11-25T10:00:00',{});
   ok('map is 7..10',await J(pg,"__g5.map('2026-11-25')")==='[7,8,9,10]');
-  ok('posOf',await pg.evaluate("__g5.posOf(7)===0&&__g5.posOf(10)===3&&__g5.posOf(0)===-1&&__g5.posOf(11)===-1"));
-  ok('Wednesday is pos 1',await pg.evaluate("__g5.def()===8"));
-  ok('week strip names',await pg.evaluate("JSON.stringify([...document.querySelectorAll('.g5-week button')].map(b=>b.textContent))")==='["السبت","الأربع","الخميس","الجمعة"]');
-  ok('day 11 exists, not on strip',await pg.evaluate("window.__g4&&JSON.parse(__g4.export()).GYM.length===12&&document.querySelectorAll('.g5-week button').length===4"));
-  ok('no errors p1',pg.errs.filter(x=>!x.includes('ERR_FAILED')).length===0);await pg.context().close();
-  pg=await open('2026-11-24T10:00:00',{'x_2026-11-21':x21});
-  ok('Tuesday rest: first not done is pos 1',await pg.evaluate("__g5.next('2026-11-24')===1"));
-  ok('no errors p2',pg.errs.filter(x=>!x.includes('ERR_FAILED')).length===0);await pg.context().close();
-  pg=await open('2026-11-28T10:00:00',{'x_2026-11-21':x21});
-  ok('new week resets to pos 0',await pg.evaluate("__g5.next('2026-11-28')===0"));
-  ok('Today mini says Upper A',await pg.evaluate("__g5.mini().includes('جزء علوي أ')"));
-  ok('no errors p3',pg.errs.filter(x=>!x.includes('ERR_FAILED')).length===0);await pg.context().close();}
+  ok('no history: Day 1',await pg.evaluate("__g5.next('2026-11-25')===0&&__g5.def()===7"));
+  ok('strip names',await J(pg,"[...document.querySelectorAll('.g5-week button')].map(b=>b.textContent)")==='["اليوم 1","اليوم 2","اليوم 3","اليوم 4"]');
+  ok('no rest chip',await pg.evaluate("!document.querySelector('.g4-rest')"));
+  ok('reset button present',await pg.evaluate("!!document.querySelector('.g6-reset')&&document.querySelector('.g6-reset').textContent==='ابدأ من اليوم 1'"));
+  ok('no errors p1',clean(pg));await pg.context().close();
+  // last done Day 2 on Sat 21 Nov, open Tue 24: Day 3
+  pg=await open('2026-11-24T10:00:00',{'x_2026-11-21':full('2026-11-21',8)});
+  ok('Day 2 last, Tue shows Day 3',await pg.evaluate("__g5.next('2026-11-24')===2&&__g5.def()===9"));
+  ok('Day 2 ticked',await J(pg,"__g5.week('2026-11-24').map(o=>o.state)")==='["none","done","none","none"]');
+  ok('Today mini says Day 3',await pg.evaluate("__g5.mini().includes('اليوم 3')"));
+  ok('no errors p2',clean(pg));await pg.context().close();
+  // next across weeks, wrap: last Day 4
+  pg=await open('2026-12-05T10:00:00',{'x_2026-11-21':full('2026-11-21',9),'x_2026-11-28':full('2026-11-28',10)});
+  ok('Day 4 last, next wraps to Day 1',await pg.evaluate("__g5.next('2026-12-05')===0"));
+  ok('done ticked, rest not',await J(pg,"__g5.week('2026-12-05').map(o=>o.state)")==='["none","none","done","done"]');
+  await pg.context().close();
+  // cycle completes then Day 1
+  pg=await open('2026-12-05T10:00:00',{'x_2026-11-14':full('2026-11-14',7),'x_2026-11-17':full('2026-11-17',8),'x_2026-11-21':full('2026-11-21',9),'x_2026-11-28':full('2026-11-28',10)});
+  ok('complete cycle: Day 1, all done',await pg.evaluate("__g5.next('2026-12-05')===0")&&await J(pg,"__g5.week('2026-12-05').map(o=>o.state)")==='["done","done","done","done"]');
+  await pg.context().close();
+  // after complete, next session starts a new cycle
+  pg=await open('2026-12-08T10:00:00',{'x_2026-11-14':full('2026-11-14',7),'x_2026-11-17':full('2026-11-17',8),'x_2026-11-21':full('2026-11-21',9),'x_2026-11-28':full('2026-11-28',10),'x_2026-12-05':full('2026-12-05',7)});
+  ok('new cycle: only Day 1 done, next Day 2',await J(pg,"__g5.week('2026-12-08').map(o=>o.state)")==='["done","none","none","none"]'&&await pg.evaluate("__g5.next('2026-12-08')===1"));
+  await pg.context().close();
+  // reset
+  pg=await open('2026-11-24T10:00:00',{'x_2026-11-21':full('2026-11-21',8)});
+  await pg.evaluate("document.querySelector('.g6-reset').click()");await pg.clock.runFor(500);
+  ok('reset makes Day 1 next',await pg.evaluate("__g5.next('2026-11-24')===0&&document.querySelector('.g5-week button.cur').dataset.pos==='0'"));
+  ok('reset clears ticks',await J(pg,"__g5.week('2026-11-24').map(o=>o.state)")==='["none","none","none","none"]');
+  ok('no errors p6',clean(pg));await pg.context().close();}
 });
