@@ -18,5 +18,5 @@
 - Playwright in v3/*.js, harness v3/h.js, data via MOCKDATA env.
 - Run changed tests plus nearest; full suite before publish.
 ## Rollback
-- Delete the newest version's rows in app_code. Latest live: 1795241732 (previous 1795197272).
+- Delete the newest version's rows in app_code. Latest live: 1796827520 gym Day 1 to 4 cycle (previous 1796131572).
 - Data rollback: restore docs from the backup, or Settings > Undo task diet.

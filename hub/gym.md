@@ -12,3 +12,4 @@
 ## Open
 - Strip knee-rehab text from the friend's gym zip? (asked 12 Nov)
 - Gym tiles narrow for Arabic names (backlog).
+- 9 Dec: Day 1 to 4 cycle published 1796827520 (module66). Opens the day after the last done one, done days ticked, reset button with Undo.
