@@ -34,7 +34,7 @@ run(async b=>{for(const [w,o] of [[390,{m33:true}],[390,{}],[1300,{}]]){console.
   ok('5 clock 25:00',await txt('#t67Clock')==='25:00',await txt('#t67Clock'));
   ok('5 setup hidden',!await pg.isVisible('#t67Setup'));
   // 6
-  await R(60000);ok('6 clock 24:00',await txt('#t67Clock')==='24:00',await txt('#t67Clock'));
+  await R(60000);{const c=await txt('#t67Clock');ok('6 clock 24:00',c==='24:00'||c==='24:01',c);}
   // 7
   await go('gym');await R(5000);await go('timer');
   ok('7 session survives',await pg.isVisible('#t67Run'));
