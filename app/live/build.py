@@ -3,7 +3,7 @@ import re,os,subprocess,sys
 # Sources 1-50 come from commit 933bc86 so later edits to module44/45/style44 (51-64 work) cannot leak in.
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=sys.argv[1] if len(sys.argv)>1 else os.path.join(HERE,'out')
 os.makedirs(OUT,exist_ok=True)
-NEW=('module65.js','module66.js','style65.css')
+NEW=('module65.js','module66.js','module67.js','style65.css','style67.css')
 STUBS={'module48.js':'// module48 stub\n','style46.css':'/* style46 stub */\n'}  # the 1795866071 publish shipped these two as stubs (retire feature held back)
 def rd(n):
     if n in STUBS:return STUBS[n]
@@ -96,13 +96,18 @@ _k='<button class="btn ghost" id="uiBtn" aria-haspopup="dialog" type="button">Ch
 assert s.count(_k)==1;s=s.replace(_k,_k+'\n        <div class="set-row"><div><b>Recently deleted</b><span class="hint" id="rdHint">Restore a task you deleted</span></div><button class="btn ghost rd-open" id="rdBtn" type="button">Open</button></div>')
 _m=re.search(r'const DEFAULT_SPRINTS = \[\n.*?\n  \];',s,re.S);assert _m
 s=s.replace(_m.group(0),'const DEFAULT_SPRINTS = [\n'+_sp_block+'\n  ];')
-mod=(rd('module.js')+'\n'+rd('syncsafe.js')+'\n'+rd('module2.js')+'\n'+rd('module3.js')+'\n'+rd('module4.js')+'\n'+rd('module5.js')+'\n'+rd('module6.js')+'\n'+rd('module7.js')+'\n'+rd('module8.js')+'\n'+rd('module9.js')+'\n'+rd('module10.js')+'\n'+rd('module11.js')+'\n'+rd('module12.js')+'\n'+rd('module13.js')+'\n'+rd('module14.js')+'\n'+rd('module15.js')+'\n'+rd('module16.js')+'\n'+rd('module17.js')+'\n'+rd('module18.js')+'\n'+rd('module19.js')+'\n'+rd('module20.js')+'\n'+rd('module21.js')+'\n'+rd('module22.js')+'\n'+rd('module23.js')+'\n'+rd('module25.js')+'\n'+rd('module26.js')+'\n'+rd('module27.js')+'\n'+rd('module28.js')+'\n'+rd('module29.js')+'\n'+rd('module30.js')+'\n'+rd('module31.js')+'\n'+rd('module32.js')+'\n'+rd('module33.js')+'\n'+rd('module34.js')+'\n'+rd('module35.js')+'\n'+rd('module36.js')+'\n'+rd('module37.js')+'\n'+rd('module38.js')+'\n'+rd('module39.js')+'\n'+rd('module42.js')+'\n'+rd('module41.js')+'\n'+rd('module44.js')+'\n'+rd('module45.js')+'\n'+rd('module46.js')+'\n'+rd('module47.js')+'\n'+rd('module48.js')+'\n'+rd('module49.js')+'\n'+rd('module50.js')+'\n'+rd('module65.js')+'\n'+rd('module66.js')).replace('b.from+" to "+b.to','t12(b.from)+" to "+t12(b.to)')
+mod=(rd('module.js')+'\n'+rd('syncsafe.js')+'\n'+rd('module2.js')+'\n'+rd('module3.js')+'\n'+rd('module4.js')+'\n'+rd('module5.js')+'\n'+rd('module6.js')+'\n'+rd('module7.js')+'\n'+rd('module8.js')+'\n'+rd('module9.js')+'\n'+rd('module10.js')+'\n'+rd('module11.js')+'\n'+rd('module12.js')+'\n'+rd('module13.js')+'\n'+rd('module14.js')+'\n'+rd('module15.js')+'\n'+rd('module16.js')+'\n'+rd('module17.js')+'\n'+rd('module18.js')+'\n'+rd('module19.js')+'\n'+rd('module20.js')+'\n'+rd('module21.js')+'\n'+rd('module22.js')+'\n'+rd('module23.js')+'\n'+rd('module25.js')+'\n'+rd('module26.js')+'\n'+rd('module27.js')+'\n'+rd('module28.js')+'\n'+rd('module29.js')+'\n'+rd('module30.js')+'\n'+rd('module31.js')+'\n'+rd('module32.js')+'\n'+rd('module33.js')+'\n'+rd('module34.js')+'\n'+rd('module35.js')+'\n'+rd('module36.js')+'\n'+rd('module37.js')+'\n'+rd('module38.js')+'\n'+rd('module39.js')+'\n'+rd('module42.js')+'\n'+rd('module41.js')+'\n'+rd('module44.js')+'\n'+rd('module45.js')+'\n'+rd('module46.js')+'\n'+rd('module47.js')+'\n'+rd('module48.js')+'\n'+rd('module49.js')+'\n'+rd('module50.js')+'\n'+rd('module65.js')+'\n'+rd('module66.js')+'\n'+rd('module67.js')).replace('b.from+" to "+b.to','t12(b.from)+" to "+t12(b.to)')
 s=s.replace(a,a+mod+'\n').replace('b.from+" to "+b.to','t12(b.from)+" to "+t12(b.to)')
-i=s.index('</style>\n\n<nav class="topnav"');s=s[:i]+(rd('style.css')+'\n'+rd('style2.css')+'\n'+rd('style35.css')+'\n'+rd('style37.css')+'\n'+rd('style38.css')+'\n'+rd('style39.css')+'\n'+rd('style42.css')+'\n'+rd('style41.css')+'\n'+rd('style44.css')+'\n'+rd('style45.css')+'\n'+rd('style46.css')+'\n'+rd('style47.css')+'\n'+rd('style48.css')+'\n'+rd('style65.css'))+s[i:]
+i=s.index('</style>\n\n<nav class="topnav"');s=s[:i]+(rd('style.css')+'\n'+rd('style2.css')+'\n'+rd('style35.css')+'\n'+rd('style37.css')+'\n'+rd('style38.css')+'\n'+rd('style39.css')+'\n'+rd('style42.css')+'\n'+rd('style41.css')+'\n'+rd('style44.css')+'\n'+rd('style45.css')+'\n'+rd('style46.css')+'\n'+rd('style47.css')+'\n'+rd('style48.css')+'\n'+rd('style65.css')+'\n'+rd('style67.css'))+s[i:]
 _t0='      el("div",{class:"v3-row"},el("button",{type:"button",class:"btn ghost danger",onclick:()=>v3confirm("Delete the whole entry?"'
 assert s.count(_t0)==1
 s=s.replace(_t0,'      x.missed?el("div",{class:"v3-row"},el("button",{type:"button",class:"btn ent-trim",onclick:()=>{v21trim(d,id);setTimeout(re,300);}},"Trim to check-in ("+dur(x.missed.minutes)+")")):null,\n'+_t0)
 assert s.count('const focus=(entriesOn(d)||[]).reduce((s,x)=>s+Number(x.minutes||0),0),fp=')>=1;s=s.replace('const focus=(entriesOn(d)||[]).reduce((s,x)=>s+Number(x.minutes||0),0),fp=','const focus=workedMin(d),fp=')
+# 10 Dec: four pages. Anything not kept goes to Timer.
+for _a,_b in [('if(!KEEP.includes(p))p="today";','if(!KEEP.includes(p))p="timer";'),
+  ('if(!KEEP.includes(page))setTimeout(()=>setPage("today"),0);','if(!KEEP.includes(page))setTimeout(()=>setPage("timer"),0);'),
+  ('const KEEP=["today","projects","gym","finance","progress","settings","sounds"];','const KEEP=["timer","projects","gym","finance","settings"];')]:
+    assert s.count(_a)==1,_a;s=s.replace(_a,_b)
 open(OUT+'/new.html','w').write(s)
 open(OUT+'/main.js','w').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])
 open(OUT+'/test.html','w').write('<meta charset="utf-8">'+s)
