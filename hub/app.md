@@ -3,6 +3,7 @@
 - Source in app/: orig.html plus module*.js, style*.css, build.py. Live build source is app/live/ (data files and secrets excluded).
 - Build: python3 build.py && node --check main.js.
 - Phone layout (module33): only Gym, Money and the Capture bar; Settings switch "Simple phone layout" restores the full layout per device.
+- Four pages (module67, 10 Dec): Timer (default), Projects, Gym, Finance; Settings via the gear. Other pages are unreachable, their data is kept. Phone shows the same four tabs.
 ## Supabase
 - Live app code is the table app_code, one version per publish. Data docs sit in the same project.
 - Backups go to a Supabase backup table before any data change (e.g. kind pre-data-apply-20261114).
@@ -18,7 +19,7 @@
 - Playwright in v3/*.js, harness v3/h.js, data via MOCKDATA env.
 - Run changed tests plus nearest; full suite before publish.
 ## Rollback
-- Delete the newest version's rows in app_code. Latest live: 1796828778 visible gym reset (previous 1796827520).
+- Delete the newest version's rows in app_code. Latest live: 1796883029 four pages (previous 1796828778).
 - Data rollback: restore docs from the backup, or Settings > Undo task diet.
 ## Android updates (9 Dec)
 - Phone app checks table public.app_release (version_code, version_name, url) on start and resume; newer code shows an update pill.
