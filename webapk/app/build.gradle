@@ -1,0 +1,10 @@
+plugins{id 'com.android.application'}
+android{
+  namespace 'com.sprint.board'
+  compileSdk 34
+  defaultConfig{applicationId 'com.sprint.board';minSdk 24;targetSdk 34;versionCode 1;versionName '1.0'}
+  signingConfigs{release{storeFile file(System.getenv('KS'));storePassword System.getenv('KSP');keyAlias 'board';keyPassword System.getenv('KSP')}}
+  buildTypes{release{minifyEnabled false;signingConfig signingConfigs.release}}
+  compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
+}
+dependencies{implementation 'androidx.webkit:webkit:1.12.1'}
