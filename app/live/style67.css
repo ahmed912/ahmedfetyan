@@ -52,3 +52,5 @@ body.m1 .p67-h{display:none}
 .p67>.p67-list,.p67>.p67-empty{grid-column:1/-1;grid-row:2}
 .p67-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
 }
+.g68-rhythm{margin:4px 0 8px;font-size:12px;opacity:.6;text-align:center}
+.g68-rest{margin:8px 0 12px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:15px;text-align:center}

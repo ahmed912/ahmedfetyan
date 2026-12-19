@@ -1,5 +1,5 @@
 // r66 gym: Day 1 to 4 cycle (not weekday). Names, cycle state, next-after-last, reset.
-G4_IDX.forEach((i,n)=>{if(GYM[i])GYM[i].t="اليوم "+(n+1);});
+[7,8,9,10].forEach((i,n)=>{if(GYM[i])GYM[i].t="اليوم "+(n+1);});
 function g6Cycle(d){
   const from=Number((gDocs().cycle||{}).from)||0,ss=gSessions().filter(s=>s.date<=d&&s.start>=from&&G4_IDX.indexOf(s.day)>=0).sort((a,b)=>a.start-b.start);
   let recs=[null,null,null,null],done=[false,false,false,false],last=-1;

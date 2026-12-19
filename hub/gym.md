@@ -13,3 +13,4 @@
 - Strip knee-rehab text from the friend's gym zip? (asked 12 Nov)
 - Gym tiles narrow for Arabic names (backlog).
 - 9 Dec: Day 1 to 4 cycle published 1796827520 (module66). Opens the day after the last done one, done days ticked, reset button with Undo.
+- 19 Dec (vital, module68): our 4 days kept, rhythm Day 1, Day 2, Rest, Day 3, Day 4, Rest; rest card walk 30 to 45 min; Day 1 shoulder press swapped for incline chest press (chest 12 sets per cycle). Published 1797671513. Diet plan from the coach pending (not found in repo or Drive).
