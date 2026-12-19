@@ -211,3 +211,26 @@ class SupabaseRemote implements Remote {
         await c.auth.refreshSession();
       });
 }
+
+/// Meal photo storage (Supabase Storage bucket `meals`, private).
+abstract class MealPhotos {
+  String? get uid;
+  Future<void> upload(String path, String localFile);
+  Future<String> signedUrl(String path);
+}
+
+class SupabaseMealPhotos implements MealPhotos {
+  final SupabaseClient c;
+  SupabaseMealPhotos(this.c);
+  @override
+  String? get uid => c.auth.currentUser?.id;
+  @override
+  Future<void> upload(String path, String localFile) async {
+    await c.storage.from('meals').upload(path, File(localFile),
+        fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+  }
+
+  @override
+  Future<String> signedUrl(String path) =>
+      c.storage.from('meals').createSignedUrl(path, 3600);
+}

@@ -75,6 +75,11 @@ class _GymScreenState extends State<GymScreen> {
     }, text: 'ابدأ من اليوم 1');
   }
 
+  bool _restDay(Docs gym, GymProgram p, String today) {
+    final c = cycleState(gym, p, today);
+    return (c.last == 1 || c.last == 3) && c.done[c.last];
+  }
+
   void _goto(int pos) => setState(() => _picked = pos.clamp(0, 4));
 
   @override
@@ -144,6 +149,15 @@ class _GymScreenState extends State<GymScreen> {
                 Expanded(child: _stripBtn(p, i, pos, week0[i])),
             ]),
             Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Center(
+                child: Text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · راحة',
+                    key: const Key('cycle-line'),
+                    textAlign: TextAlign.center,
+                    style: bodyStyle(size: 12, color: C.muted)),
+              ),
+            ),
+            Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -200,6 +214,23 @@ class _GymScreenState extends State<GymScreen> {
               ),
             ),
             const SizedBox(height: 10),
+            if (_restDay(gym, p, today))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Glass(
+                  key: const Key('rest-card'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('راحة: مشي ٣٠ لـ ٤٥ دقيقة',
+                          style: bodyStyle(size: 15, w: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text('النهارده: من غير بطاطا بعد الجيم، والبيض زي ما هو',
+                          style: bodyStyle(size: 13, color: C.muted)),
+                    ],
+                  ),
+                ),
+              ),
             for (var i = 0; i < len; i++)
               _row(p, gym, idx, pos, i, ticked.contains(i), locked, past, rec),
             Padding(

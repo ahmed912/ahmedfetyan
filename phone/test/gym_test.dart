@@ -150,7 +150,7 @@ void main() {
   });
 
   test('food line', () {
-    expect(foodLine({}), 'اليوم: بروتين 190 جرام · 2400 لـ 2500 سعرة');
+    expect(foodLine({}), 'اليوم: بروتين 160 جرام · 2200 لـ 2250 سعرة');
     expect(
         foodLine({
           'goal': {'proteinT': 200, 'kcalT': 2450}

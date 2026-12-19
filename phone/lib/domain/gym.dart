@@ -318,10 +318,10 @@ String foodLine(Docs gym) {
   final g = goalOf(gym);
   final pt = g['proteinT'] is num && (g['proteinT'] as num) > 0
       ? (g['proteinT'] as num).toInt()
-      : 190;
+      : 160;
   final k = g['kcalT'] is num && (g['kcalT'] as num) > 0
       ? '${(g['kcalT'] as num).toInt()} سعرة'
-      : '2400 لـ 2500 سعرة';
+      : '2200 لـ 2250 سعرة';
   return 'اليوم: بروتين $pt جرام · $k';
 }
 

@@ -2,7 +2,7 @@
 Same app (phone/, com.ahmed.phone), same design (lib/ui/theme.dart, glass.dart). Run `. /opt/sdk/env.sh` before flutter. No em dashes in any text.
 
 ## 1. Tabs
-- Bottom tabs: `Gym`, `Diet` (text only, same _tabBtn style, PageView swipe). Money tab and CaptureBar hidden from the shell (code and files kept, not deleted).
+- Bottom tabs: `Gym`, `Money`, `Diet` (text only, same _tabBtn style, PageView swipe). Money tab and CaptureBar stay exactly as they are (his words: don't change anything).
 
 ## 2. Gym edits (assets/gym.json already updated: Day 1 incline chest, goal adds walking)
 - Under the day strip: small muted centered line `اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · راحة`.

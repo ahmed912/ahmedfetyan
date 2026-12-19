@@ -6,7 +6,7 @@ import 'ops.dart';
 import 'remote.dart';
 import 'store.dart';
 
-const syncCols = ['gym', 'fin', 'finlog', 'buy', 'acct'];
+const syncCols = ['gym', 'fin', 'finlog', 'buy', 'acct', 'diet'];
 
 class SyncEngine extends ChangeNotifier {
   final Remote remote;
