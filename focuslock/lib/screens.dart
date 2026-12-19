@@ -167,7 +167,6 @@ class StatusScreen extends StatefulWidget {
 class _StatusState extends State<StatusScreen> {
   static const cmd = 'adb shell dpm set-device-owner com.ahmed.focuslock/.AdminReceiver';
   static const kinds = {
-    'accessibility': 'Accessibility',
     'usage': 'Usage Access',
     'overlay': 'Display over other apps',
     'admin': 'Device Admin',
@@ -219,7 +218,6 @@ class _PermsState extends State<PermsScreen> with WidgetsBindingObserver {
     ['battery', 'تجاهل توفير البطارية', 'عشان النظام ما يقفلش التطبيق.'],
     ['overlay', 'العرض فوق التطبيقات', 'عشان الشاشة ترجع لو خرجت من التطبيقات المسموحة.'],
     ['usage', 'الوصول للاستخدام', 'عشان نعرف التطبيق اللي شغال دلوقتي.'],
-    ['accessibility', 'خدمة إمكانية الوصول', 'عشان نمنع فتح تطبيقات غير مختارة.'],
     ['admin', 'مسؤول الجهاز', 'عشان نقاوم الحذف أثناء القفل.'],
   ];
   Map st = {};
