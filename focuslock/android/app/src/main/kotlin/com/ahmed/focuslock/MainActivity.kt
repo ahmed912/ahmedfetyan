@@ -53,7 +53,7 @@ class MainActivity : FlutterActivity() {
                         val out = pm.queryIntentActivities(q, 0)
                             .map { it.activityInfo.packageName }.distinct()
                             .filter { it != packageName }
-                            .map { mapOf("package" to it, "label" to pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString(), "icon" to icon(pm, it)) }
+                            .mapNotNull { try { mapOf("package" to it, "label" to pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString(), "icon" to (try { icon(pm, it) } catch (_: Exception) { ByteArray(0) })) } catch (_: Exception) { null } }
                             .sortedBy { (it["label"] as String).lowercase() }
                         res.success(out)
                     }

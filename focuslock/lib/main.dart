@@ -46,9 +46,9 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
   }
 
   Future<void> _init() async {
-    owner = await Native.isDeviceOwner();
-    apps = await Native.listApps();
-    await _refresh();
+    try { owner = await Native.isDeviceOwner(); } catch (_) {}
+    try { apps = await Native.listApps(); } catch (_) {}
+    try { await _refresh(); } catch (_) { if (mounted) setState(() => ready = true); }
     final ps = await Native.fallbackStatus();
     if (ps['seen'] != true && mounted) {
       await Native.permsSeen();
