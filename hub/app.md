@@ -32,7 +32,7 @@
 - 19 Dec: WebView Board APK (webapk/) was a detour, not used. See Ninja section.
 
 ## Ninja phone app (19 Dec) - the Flutter app in phone/ (package com.ahmed.phone)
-- 1.1.0 live: tabs Gym, Money, Diet. Name Ninja, ninja icon. Diet: 3 meals (or suhoor and iftar on fasting days, Mon and Thu default), camera photo plus notes, photos in private Storage bucket meals/<uid>/, docs col diet id m_<date>. Report button on Diet: week, month, 3 months, all, or exact dates; gym days, exercises, weight change, meals with photos.
+- 1.1.1 live (app_release 2006): tabs Gym, Money, Diet. 1.1.1 adds daily habits card (fajr, craft, biz, market; col habits id h_<date>) with streaks in the report, and pick-from-gallery next to the camera. Name Ninja, ninja icon. Diet: 3 meals (or suhoor and iftar on fasting days, Mon and Thu default), camera photo plus notes, photos in private Storage bucket meals/<uid>/, docs col diet id m_<date>. Report button on Diet: week, month, 3 months, all, or exact dates; gym days, exercises, weight change, meals with photos.
 - Old 1.0.3 key was lost, so 1.1.0 has a NEW key: one manual reinstall needed, then the in-app update pill works.
 - Signing key: private table public.app_secrets (ninja_apk_keystore_b64, ninja_apk_keystore_pass, alias phone). Restore: base64 -d to phone.jks, write phone/android/key.properties (git-ignored).
 - Build: Flutter 3.50.1, `flutter build apk --release --split-per-abi`, ship app-arm64-v8a (free plan storage cap 50 MB). Split versionCode = 2000 + build number (1.1.0+5 -> 2005).

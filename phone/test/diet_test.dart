@@ -34,7 +34,7 @@ void main() {
         theme: buildTheme(),
         scaffoldMessengerKey: messengerKey,
         home: Scaffold(
-            body: DietScreen(s, pick: () async => '/nope.jpg', clock: () => now, keep: (p, _) async => p)),
+            body: DietScreen(s, pick: (_) async => '/nope.jpg', clock: () => now, keep: (p, _) async => p)),
       );
 
   testWidgets('3 cards normal day, 2 fasting day', (t) async {
@@ -156,5 +156,36 @@ void main() {
     await t.tap(find.byKey(const Key('range-all')));
     await t.pump();
     expect(find.byKey(const Key('rep-range')), findsOneWidget);
+  });
+
+  testWidgets('habits tick saves and gallery button exists', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final s = await mk(t);
+    await t.pumpWidget(app(s, wed));
+    expect(find.byKey(const Key('gallery-breakfast')), findsOneWidget);
+    await t.tap(find.byKey(const Key('habit-fajr')));
+    await settle(t);
+    expect(s.get('habits', 'h_2026-11-25')!['fajr'], true);
+    expect(find.text('1 من 4'), findsOneWidget);
+    await t.tap(find.byKey(const Key('habit-fajr')));
+    await settle(t);
+    expect(s.get('habits', 'h_2026-11-25')!['fajr'], false);
+  });
+
+  test('habit streaks', () {
+    final h = <String, Map<String, dynamic>>{
+      'h_2026-11-22': {'fajr': true},
+      'h_2026-11-23': {'fajr': true},
+      'h_2026-11-24': {'fajr': true},
+      'h_2026-11-20': {'fajr': true, 'biz': true},
+    };
+    final st = habitStats(h, '2026-11-19', '2026-11-25');
+    expect(st['fajr']!.done, 4);
+    expect(st['fajr']!.streak, 3);
+    expect(st['fajr']!.best, 3);
+    expect(st['biz']!.done, 1);
+    expect(st['biz']!.streak, 0);
   });
 }

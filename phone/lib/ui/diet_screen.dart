@@ -12,12 +12,14 @@ import 'glass.dart';
 import 'sheet.dart';
 import 'theme.dart';
 
-typedef PickPhoto = Future<String?> Function();
+typedef PickPhoto = Future<String?> Function(bool camera);
 typedef KeepPhoto = Future<String> Function(String src, String name);
 
-Future<String?> cameraPick() async {
+Future<String?> photoPick(bool camera) async {
   final x = await ImagePicker().pickImage(
-      source: ImageSource.camera, maxWidth: 1280, imageQuality: 70);
+      source: camera ? ImageSource.camera : ImageSource.gallery,
+      maxWidth: 1280,
+      imageQuality: 70);
   return x?.path;
 }
 
@@ -123,7 +125,7 @@ class DietScreen extends StatefulWidget {
   const DietScreen(this.store,
       {super.key,
       this.photos,
-      this.pick = cameraPick,
+      this.pick = photoPick,
       this.clock = DateTime.now,
       this.keep = keepPhoto});
 
@@ -200,11 +202,11 @@ class _DietScreenState extends State<DietScreen> {
   Future<void> _fast(bool f) =>
       widget.store.write('diet', mealId(_d), withFast(_diet, _d, f));
 
-  Future<void> _log(String key, {Map<String, dynamic>? old}) async {
+  Future<void> _log(String key, {Map<String, dynamic>? old, bool camera = true}) async {
     final date = _d;
     String? photoPath;
     if (old == null) {
-      photoPath = await widget.pick();
+      photoPath = await widget.pick(camera);
       if (photoPath == null || !mounted) return;
     }
     final res = await showGlassSheet<_MealEdit>(context, rtl: true,
@@ -248,6 +250,8 @@ class _DietScreenState extends State<DietScreen> {
             _arrow('>', () => setState(() => _date = addDays(d, 1)), 'next'),
           ]),
           const SizedBox(height: 10),
+          _habits(d),
+          const SizedBox(height: 10),
           Row(children: [
             Expanded(child: _seg('يوم عادي', !fast, () => _fast(false), 'seg-normal')),
             const SizedBox(width: 8),
@@ -271,6 +275,64 @@ class _DietScreenState extends State<DietScreen> {
           ),
           const SizedBox(height: 12),
           for (final k in keysFor(fast)) _card(k, d),
+        ],
+      ),
+    );
+  }
+
+  DietDocs get _hab => widget.store.all('habits');
+
+  Future<void> _toggleHabit(String d, String k) {
+    final cur = {...(_hab[habitId(d)] ?? <String, dynamic>{})};
+    cur[k] = !(cur[k] == true);
+    return widget.store.write('habits', habitId(d), cur);
+  }
+
+  Widget _habits(String d) {
+    final n = habitKeys.where((k) => habitDone(_hab, d, k)).length;
+    return Glass(
+      key: const Key('habits-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text('عادات اليوم', style: headStyle(size: 18))),
+            Text('$n من ${habitKeys.length}',
+                key: const Key('habits-count'),
+                style: bodyStyle(size: 13, color: n == habitKeys.length ? C.good : C.muted)),
+          ]),
+          const SizedBox(height: 6),
+          for (final k in habitKeys)
+            InkWell(
+              key: Key('habit-$k'),
+              onTap: () => _toggleHabit(d, k),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: habitDone(_hab, d, k) ? C.good : null,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                          color: habitDone(_hab, d, k) ? C.good : C.line, width: 1.5),
+                    ),
+                    child: habitDone(_hab, d, k)
+                        ? Text('✓', style: bodyStyle(size: 14, w: FontWeight.w700, color: C.bg))
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(habitLabels[k]!,
+                        style: bodyStyle(
+                            size: 15, color: habitDone(_hab, d, k) ? C.muted : C.ink)),
+                  ),
+                ]),
+              ),
+            ),
         ],
       ),
     );
@@ -334,20 +396,43 @@ class _DietScreenState extends State<DietScreen> {
               ),
             const SizedBox(height: 10),
             if (m == null)
-              InkWell(
-                key: Key('shoot-$key'),
-                onTap: () => _log(key),
-                child: Container(
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: C.accent,
-                    borderRadius: BorderRadius.circular(10),
+              Row(children: [
+                Expanded(
+                  flex: 3,
+                  child: InkWell(
+                    key: Key('shoot-$key'),
+                    onTap: () => _log(key),
+                    child: Container(
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: C.accent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text('صوّر الوجبة',
+                          style: bodyStyle(size: 16, w: FontWeight.w600, color: C.bg)),
+                    ),
                   ),
-                  child: Text('صوّر الوجبة',
-                      style: bodyStyle(size: 16, w: FontWeight.w600, color: C.bg)),
                 ),
-              )
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: InkWell(
+                    key: Key('gallery-$key'),
+                    onTap: () => _log(key, camera: false),
+                    child: Container(
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: C.accent, width: 1.5),
+                      ),
+                      child: Text('من الصور',
+                          style: bodyStyle(size: 15, w: FontWeight.w600, color: C.accent)),
+                    ),
+                  ),
+                ),
+              ])
             else
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 InkWell(
@@ -411,8 +496,8 @@ class _MealSheetState extends State<_MealSheet> {
     super.dispose();
   }
 
-  Future<void> _retake() async {
-    final p = await widget.pick();
+  Future<void> _retake(bool camera) async {
+    final p = await widget.pick(camera);
     if (p != null && mounted) setState(() => _photo = p);
   }
 
@@ -443,7 +528,7 @@ class _MealSheetState extends State<_MealSheet> {
               Expanded(
                 child: InkWell(
                   key: const Key('meal-retake'),
-                  onTap: _retake,
+                  onTap: () => _retake(true),
                   child: Container(
                     height: 48,
                     alignment: Alignment.center,
@@ -452,6 +537,23 @@ class _MealSheetState extends State<_MealSheet> {
                       border: Border.all(color: C.line),
                     ),
                     child: Text('صوّر تاني', style: bodyStyle(size: 15)),
+                  ),
+                ),
+              ),
+            if (widget.old != null) const SizedBox(width: 8),
+            if (widget.old != null)
+              Expanded(
+                child: InkWell(
+                  key: const Key('meal-gallery'),
+                  onTap: () => _retake(false),
+                  child: Container(
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: C.line),
+                    ),
+                    child: Text('من الصور', style: bodyStyle(size: 15)),
                   ),
                 ),
               ),
@@ -638,6 +740,8 @@ class _DietReportState extends State<DietReportScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            _habitReport(widget.store.all('habits'), from, to),
+            const SizedBox(height: 12),
             if (r.dates.isEmpty)
               Text('مفيش حاجة متسجلة في المدة دي.', style: bodyStyle(size: 14, color: C.muted)),
             for (final d in r.dates) _day(diet, d, r.gym[d]),
@@ -664,6 +768,39 @@ class _DietReportState extends State<DietReportScreen> {
                   size: 14, w: FontWeight.w600, color: on ? C.bg : C.ink)),
         ),
       );
+
+  Widget _habitReport(DietDocs habits, String from, String to) {
+    final st = habitStats(habits, from, to);
+    final all = st.values.fold(0, (a, x) => a + x.done);
+    final max = st.values.fold(0, (a, x) => a + x.days);
+    return Glass(
+      key: const Key('rep-habits'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text('العادات', style: headStyle(size: 16))),
+            Text('${max == 0 ? 0 : (all * 100 / max).round()}%',
+                style: bodyStyle(size: 15, w: FontWeight.w600, color: C.accent)),
+          ]),
+          for (final k in habitKeys)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(habitLabels[k]!, style: bodyStyle(size: 14)),
+                  Text(
+                      '${st[k]!.done} من ${st[k]!.days} يوم · ${st[k]!.percent}% · السلسلة: ${st[k]!.streak} · أطول سلسلة: ${st[k]!.best}',
+                      key: Key('rep-habit-$k'),
+                      style: bodyStyle(size: 12, color: C.muted)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _day(DietDocs diet, String d, List<GymVisit>? g) {
     final fast = isFast(diet, d);

@@ -97,6 +97,51 @@ DietReport report(DietDocs diet, String from, String today,
       gym: g, wFrom: wFrom, wTo: wTo ?? wFrom);
 }
 
+/// Daily habits: one plain check each, docs col habits, id `h_<date>`.
+const habitKeys = ['fajr', 'craft', 'biz', 'market'];
+const habitLabels = <String, String>{
+  'fajr': 'صحيت للفجر',
+  'craft': 'قريت ١٥ صفحة craft + تمرين واحد',
+  'biz': 'قريت ١٥ صفحة business',
+  'market': 'خطوة سوق واحدة (رسالة أو بوست)',
+};
+String habitId(String date) => 'h_$date';
+bool habitDone(DietDocs habits, String date, String k) =>
+    habits[habitId(date)]?[k] == true;
+
+class HabitStat {
+  final int done, days, streak, best;
+  const HabitStat(this.done, this.days, this.streak, this.best);
+  int get percent => days == 0 ? 0 : (done * 100 / days).round();
+}
+
+/// Per habit for [from]..[to]: days done, current streak (ending [to], or the
+/// day before if [to] is not ticked yet), best streak in the range.
+Map<String, HabitStat> habitStats(DietDocs habits, String from, String to) {
+  final out = <String, HabitStat>{};
+  for (final k in habitKeys) {
+    var done = 0, days = 0, run = 0, best = 0;
+    for (var d = from; d.compareTo(to) <= 0; d = addDays(d, 1)) {
+      days++;
+      if (habitDone(habits, d, k)) {
+        done++;
+        run++;
+        if (run > best) best = run;
+      } else {
+        run = 0;
+      }
+    }
+    var streak = 0;
+    var d = habitDone(habits, to, k) ? to : addDays(to, -1);
+    while (habitDone(habits, d, k)) {
+      streak++;
+      d = addDays(d, -1);
+    }
+    out[k] = HabitStat(done, days, streak, best);
+  }
+  return out;
+}
+
 class MealPlan {
   final String title;
   final List<String> lines;
