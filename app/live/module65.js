@@ -1,5 +1,5 @@
 // r65 gym: 4 day upper/lower split (Sat, Wed, Thu, Fri), food target line. Old days 0-6 kept for history.
-const G4_IDX=[7,8,9,10], G4_DOW=[6,3,4,5], G4_PROT=190, G4_KCAL=[2400,2500];
+const G4_IDX=[12,13,14,15], G4_DOW=[6,3,4,5], G4_PROT=190, G4_KCAL=[2400,2500];
 if(GYM.length===7)GYM.push(
   {t:"السبت",f:"جزء علوي أ",g:"صدر وضهر وكتف، وباي وتراي",sl:[GYM[0].sl[0],GYM[1].sl[0],GYM[0].sl[1],GYM[1].sl[1],GYM[0].sl[3],GYM[1].sl[3],GYM[0].sl[4]]},
   {t:"الأربع",f:"جزء سفلي أ",g:"تأهيل الركبة والورك، وبناء المؤخرة والفخذ",sl:[GYM[2].sl[0],GYM[2].sl[1],GYM[2].sl[2],GYM[2].sl[3],GYM[2].sl[4],GYM[1].sl[4]]},
