@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'update_pill.dart';
 import '../data/store.dart';
 import 'capture_bar.dart';
+import 'diet_screen.dart';
+import '../data/remote.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'gym_screen.dart';
 import 'money_screen.dart';
 import 'theme.dart';
 
-/// Header, two text-only tabs (Gym, Money) in a swipeable PageView.
+/// Header, two text-only tabs (Gym, Money, Diet) in a swipeable PageView.
 class Shell extends StatefulWidget {
   final Store? store;
   const Shell({super.key, this.store});
@@ -44,6 +47,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void _go(int i) {
     _pc.animateToPage(i,
         duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+  }
+
+  MealPhotos? _photos() {
+    try {
+      return SupabaseMealPhotos(Supabase.instance.client);
+    } catch (_) {
+      return null;
+    }
   }
 
   Widget _page(String title) => Center(child: Text(title, style: headStyle(size: 28)));
@@ -89,10 +100,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       ? _page('Gym')
                       : GymScreen(widget.store!, visible: _tab == 0),
                   widget.store == null ? _page('Money') : MoneyScreen(widget.store!),
+                  widget.store == null
+                      ? _page('Diet')
+                      : DietScreen(widget.store!, photos: _photos()),
                 ],
               ),
             ),
-            Row(children: [_tabBtn('Gym', 0), _tabBtn('Money', 1)]),
+            Row(children: [_tabBtn('Gym', 0), _tabBtn('Money', 1), _tabBtn('Diet', 2)]),
           ],
         ),
       ),

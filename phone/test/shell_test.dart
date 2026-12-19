@@ -7,9 +7,10 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
-  testWidgets('signed in shows Gym and Money', (t) async {
+  testWidgets('signed in shows Gym, Money and Diet', (t) async {
     await t.pumpWidget(const App(signedIn: true));
     expect(find.text('Gym'), findsWidgets);
     expect(find.text('Money'), findsWidgets);
+    expect(find.text('Diet'), findsWidgets);
   });
 }
