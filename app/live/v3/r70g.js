@@ -28,11 +28,11 @@ for(const w of [390,1300]){console.log('== width',w);
  ok('Day 4 has squat to bench',d4.some(x=>/بنش/.test(x)),JSON.stringify(d4));
  ok('Day 4 has side plank',/بلانك|plank/i.test(all),all);
  ok('no routine-days leftovers',await ev("__g5.gym().length===12"));
- ok('food line 2200 لـ 2250',await ev("document.querySelector('#gymBody .g4-target').textContent.includes('2200 لـ 2250')&&document.querySelector('#gymBody .g4-target').textContent.includes('190')"));
- ok('diet details 7 rows',await ev("(()=>{const d=document.querySelector('#gymBody details.g68-diet');return !!d&&!d.open&&d.querySelectorAll('.g68-meals li').length===7&&d.textContent.includes('خطة الأكل');})()"));
+ ok('food line 160 and ٢٢٠٠ لـ ٢٢٥٠',await ev("(()=>{const t=document.querySelector('#gymBody .g4-target').textContent;return t.includes('160')&&t.includes('٢٢٠٠ لـ ٢٢٥٠');})()"));
+ ok('diet details collapsed, 7 + 3 rows, parts',await ev("(()=>{const d=document.querySelector('#gymBody details.g68-diet');if(!d||d.open)return false;const u=d.querySelectorAll('.g68-meals');const t=d.textContent;return u.length===2&&u[0].children.length===7&&u[1].children.length===3&&t.includes('خطة الأكل')&&t.includes('اليوم العادي')&&t.includes('يوم الصيام وأكل البيت')&&t.includes('القواعد');})()"));
  ok('no rest card at start',await ev("!document.querySelector('#gymBody .g68-rest')"));
  await ev("(()=>{const t=new Date().toISOString().slice(0,10);__g5.stubSess(()=>[{date:t,day:7,start:Date.now()-2000,sets:7,planned:7},{date:t,day:8,start:Date.now()-1000,sets:7,planned:7}]);})()");await pg.waitForTimeout(500);
- ok('rest card after Day 2 done',await ev("(()=>{const r=document.querySelector('#gymBody .g68-rest');return !!r&&r.textContent.startsWith('راحة: مشي ٣٠ لـ ٤٥ دقيقة')&&r.textContent.includes('النهارده: من غير بطاطس بعد الجيم، والبيض زي ما هو');})()"));
+ ok('rest card after Day 2 done',await ev("(()=>{const r=document.querySelector('#gymBody .g68-rest');return !!r&&r.textContent.startsWith('راحة: مشي ٣٠ لـ ٤٥ دقيقة')&&r.textContent.includes('النهارده: من غير بطاطا بعد الجيم، والبيض زي ما هو');})()"));
  await ev("(()=>{const t=new Date().toISOString().slice(0,10);__g5.stubSess(()=>[{date:t,day:7,start:Date.now()-3000,sets:7,planned:7},{date:t,day:8,start:Date.now()-2000,sets:7,planned:7},{date:t,day:9,start:Date.now()-1000,sets:7,planned:7}]);})()");await pg.waitForTimeout(500);
  ok('no rest card after Day 3',await ev("!document.querySelector('#gymBody .g68-rest')"));
  ok('no page errors',errs.length===0,JSON.stringify(errs.slice(0,3)));await ctx.close();}
