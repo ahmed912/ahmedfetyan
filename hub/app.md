@@ -19,7 +19,7 @@
 - Playwright in v3/*.js, harness v3/h.js, data via MOCKDATA env.
 - Run changed tests plus nearest; full suite before publish.
 ## Rollback
-- Delete the newest version's rows in app_code. Latest live: 1797671513 gym rhythm (previous 1796883029).
+- Delete the newest version's rows in app_code. Latest live: 1797674475 Gym and Finance only, diet plan inside Gym (previous 1797671513).
 - Data rollback: restore docs from the backup, or Settings > Undo task diet.
 ## Android updates (9 Dec)
 - Phone app checks table public.app_release (version_code, version_name, url) on start and resume; newer code shows an update pill.
