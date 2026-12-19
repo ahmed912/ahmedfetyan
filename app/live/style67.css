@@ -54,3 +54,10 @@ body.m1 .p67-h{display:none}
 }
 .g68-rhythm{margin:4px 0 8px;font-size:12px;opacity:.6;text-align:center}
 .g68-rest{margin:8px 0 12px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:15px;text-align:center}
+
+.g68-diet{margin:8px 0}
+.g68-diet ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.g68-diet li{display:flex;gap:10px;font-size:.88em;opacity:.9}
+.g68-diet li b{min-width:64px;font-weight:600}
+.g68-dr li{opacity:.7}
+.g68-potato{margin-top:4px;font-size:.9em;opacity:.8}
