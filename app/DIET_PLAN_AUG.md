@@ -1,13 +1,28 @@
-# Fat-loss diet plan (from August, pasted 19 Dec)
-Targets: 2200 to 2250 kcal, 190 g protein, 60 g fat, 225 g carbs.
-| Time | Meal | What |
-|---|---|---|
-| 5:15 am | After Fajr | 3 whole eggs |
-| 8:00 am | Work break | 50 g oats + 1 apple |
-| 12:00 pm | Lunch | 200 g chicken (raw) or fish + 200 g rice or potatoes + large salad + 1 tbsp olive oil |
-| 4:15 pm | Gym | |
-| 5:45 pm | Post-gym | 150 g boiled potatoes + 3 whole eggs |
-| 8:30 pm | Dinner | 150 g qareesh + vegetables + 150 g fish |
-| 10:30 pm | Before bed | 100 g qareesh + banana or apple + 25 g almonds or walnuts |
-Rules: eggs always whole (boil for 3 to 4 days). Chicken max 200 g a day. Qareesh about 250 g a day (if it replaces morning eggs: 170 to 180 g, dinner 100 g). Rest days: skip post-gym potatoes, keep eggs. Late from gym: merge post-gym and dinner into 3 eggs + 100 g potatoes + 100 g qareesh.
-Built on 95 kg and 5 gym days a week.
+# Diet plan (approved 19 Dec, weight 96.5 kg)
+Food line default: بروتين ١٦٠ جرام · ٢٢٠٠ لـ ٢٢٥٠ سعرة (stored gym/goal still wins).
+
+## اليوم العادي
+| ٥:١٥ الصبح | بعد الفجر | ٣ بيضات كاملين |
+| ٨ الصبح | بريك الشغل | ٥٠ جرام شوفان وفاكهة |
+| ١٢ الضهر | الغدا | ٢٠٠ جرام فراخ (نيّة)، و٢٠٠ جرام رز أو بطاطا مسلوقة، وسلطة كبيرة، ومعلقة زيت زيتون |
+| ٤:١٥ العصر | الجيم | |
+| ٥:٤٥ المغرب | بعد الجيم | ١٥٠ جرام بطاطا مسلوقة و٣ بيضات |
+| ٨:٣٠ بالليل | العشا | ٢٠٠ جرام قريش، وخضار، وعلبة زبادي |
+| ١٠:٣٠ بالليل | قبل النوم | ١٠٠ جرام قريش، وفاكهة، و٢٥ جرام لوز أو عين جمل |
+الفاكهة: جوافة، برتقال، يوسفي، موزة، كمثرى، فراولة.
+
+## يوم الصيام وأكل البيت
+| قبل الفجر | السحور | ٣ بيضات، و٥٠ جرام شوفان أو نص رغيف بلدي، وزبادي، وخيار، ومية كتير |
+| المغرب | الفطار مع أهلك | تمرتين ومية وشوربة، وبعدها ٢٠٠ جرام لحمة أو فراخ، و٦ معالق رز أو ٨ لـ ١٠ صوابع محشي أو طبق مكرونة متوسط، وسلطة كبيرة |
+| بعد الفطار بساعتين ونص | خفيف | ٢٠٠ جرام قريش، وفاكهة، وزبادي |
+- من غير دهن بتضيفه انت (زيت سلطة، مكسرات، سمنة زيادة).
+- خد من فوق الحلة، وشيل الدهن اللي باين من اللحمة.
+- الجيم: خليه يوم راحة وامشي ٣٠ دقيقة بعد الفطار، أو اتمرن الساعة ٨.
+- يومين صيام على الأقل في الأسبوع.
+
+## القواعد
+- البيض دايمًا كامل، اسلق لـ ٣ أو ٤ أيام.
+- الفراخ ٢٠٠ جرام في اليوم بالكتير.
+- يوم الراحة: من غير بطاطا بعد الجيم، والبيض زي ما هو.
+- لو اتأخرت في الجيم: ٣ بيضات و١٠٠ جرام بطاطا و١٠٠ جرام قريش.
+- أكل بيت في يوم مش صيام: الرز ٤ معالق، المحشي ٦ لـ ٨ صوابع، وشيل البطاطا بعد الجيم والمكسرات والزيت.
