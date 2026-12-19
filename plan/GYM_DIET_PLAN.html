@@ -9,26 +9,23 @@
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--card:rgba(0,0,0,.035);--line:rgba(0,0,0,.09);--tx:#1b1d22;--mu:#666c77;--ac:#3557c8;--g:#2f8a5b;--w:#a87510}}
 :root[data-theme="dark"]{--bg:#0e1013;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#e8eaee;--mu:#8e949e;--ac:#9fb7ff;--g:#7fd1a8;--w:#f2c66d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 "Segoe UI",Tahoma,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.8 "Segoe UI",Tahoma,system-ui,sans-serif}
 .page{max-width:760px;min-height:100vh;margin:0 auto;padding:32px 16px 40px;display:flex;flex-direction:column;gap:16px}
 .page+.page{border-top:1px solid var(--line)}
-.num{color:var(--mu);font-size:13px;letter-spacing:.04em}
+.num{color:var(--mu);font-size:13px}
 h1{font-size:30px;margin:0;line-height:1.3}
-.time{color:var(--ac);font-size:16px}
+.time{color:var(--ac)}
 h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600}
+h3{font-size:18px;margin:0 0 6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(12px)}
-.main{font-size:19px;line-height:1.9}
-.main ul{margin:0;padding-inline-start:22px}
-ul{margin:0;padding-inline-start:20px}
-li{padding:3px 0}
-.tbl{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:start;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
-th{color:var(--mu);font-weight:600;font-size:13px;border-top:0}
-td:first-child{white-space:nowrap;font-weight:600}
-.fast td{color:var(--g)}
-.tag{font-size:12px;color:var(--w)}
-.foot{margin-top:auto;color:var(--mu);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+.opts{display:grid;gap:12px}
+.opt{border-inline-start:3px solid var(--ac)}
+ul{margin:0;padding-inline-start:22px}
+li{padding:2px 0}
+.cook{border-inline-start:3px solid var(--g)}
+.cook h2{color:var(--g)}
+.tag{font-size:13px;color:var(--w)}
+.foot{margin-top:auto;color:var(--mu);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
 @media print{.page{min-height:auto;break-after:page}.page+.page{border-top:0}}
 </style>
 </head>
@@ -38,104 +35,105 @@ td:first-child{white-space:nowrap;font-weight:600}
 <div class="num">١ من ٤</div>
 <h1>الفطار</h1>
 <div class="time">بعد الفجر</div>
-<div class="card main"><h2>الوجبة</h2><ul>
-<li>٣ بيضات كاملين</li>
-<li>٥٠ جرام شوفان</li>
+<div class="card opt"><h2>الوجبة</h2><ul>
+<li>٣ بيضات مسلوقين</li>
+<li>٢٠٠ جرام بطاطا مسلوقة</li>
 <li>فاكهة واحدة</li>
 </ul></div>
 <div class="card"><h2>البدائل</h2><ul>
-<li><b>بدل البيض:</b> ١٧٠ لـ ١٨٠ جرام قريش (وقتها قلّل قريش العشا لـ ١٠٠ جرام).</li>
-<li><b>بدل الشوفان:</b> نص رغيف بلدي.</li>
-<li><b>الفاكهة:</b> جوافة، أو برتقال، أو يوسفي، أو موزة، أو كمثرى، أو فراولة.</li>
+<li><b>بدل البطاطا:</b> ٥٠ جرام شوفان.</li>
+<li><b>بدل البيض:</b> ١٧٠ جرام جبنة قريش.</li>
+<li><b>الفاكهة:</b> جوافة، أو برتقال، أو يوسفي، أو موزة، أو كمثرى.</li>
 </ul></div>
-<div class="card"><h2>افتكر</h2><ul>
-<li>البيض دايمًا كامل. اسلق كمية تكفي ٣ لـ ٤ أيام.</li>
-<li>مفيش أكل لحد الغدا: مية، وشاي، وقهوة من غير سكر.</li>
+<div class="card cook"><h2>للي بتطبخ</h2><ul>
+<li>اسلقي بيض يكفي ٣ أيام، وشيليه في التلاجة.</li>
+<li>اسلقي بطاطا تكفي ٣ أيام، وشيليها في علبة في التلاجة.</li>
 </ul></div>
-<div class="foot">ثلث للأكل، وثلث للشرب، وثلث للنفس.</div>
+<div class="foot">من بعد الفطار لحد الغدا: مية، وشاي، وقهوة من غير سكر بس.</div>
 </section>
 
 <section class="page">
 <div class="num">٢ من ٤</div>
 <h1>الغدا</h1>
-<div class="time">١ الضهر · الوجبة الكبيرة</div>
-<div class="card main"><h2>الوجبة</h2><ul>
-<li>٢٠٠ جرام فراخ (نيّة)</li>
-<li>٢٠٠ جرام رز مطبوخ</li>
+<div class="time">١ الضهر · الوجبة الكبيرة · اختار واحدة</div>
+<div class="opts">
+<div class="card opt"><h3>١. فراخ ورز</h3><ul>
+<li>٢٠٠ جرام فراخ (الوزن وهي نيّة)</li>
+<li>٧٠ جرام رز ني (حوالي تلت كوباية)</li>
 <li>سلطة كبيرة ومعلقة زيت زيتون</li>
 </ul></div>
-<div class="card tbl"><h2>بدائل الرز</h2><table>
-<tr><th>البديل</th><th>الكمية</th></tr>
-<tr><td>بطاطا مسلوقة</td><td>٢٠٠ جرام</td></tr>
-<tr><td>مكرونة بالصلصة</td><td>كوباية وربع مطبوخة</td></tr>
-<tr><td>عيش بلدي</td><td>رغيف</td></tr>
-<tr><td>محشي</td><td>٦ لـ ٨ صوابع</td></tr>
-<tr><td>فتة</td><td>طبق صغير</td></tr>
-</table></div>
-<div class="card tbl"><h2>بدائل الفراخ (أكل البيت بدهنه)</h2><table>
-<tr><th>البديل</th><th>الكمية</th></tr>
-<tr><td>لحمة (بالرز، أو مسلوقة، أو مع الفتة)</td><td>١٥٠ جرام، والرز ٤ معالق بس</td></tr>
-<tr><td>لحمة مفرومة مع المكرونة</td><td>١٥٠ جرام</td></tr>
-<tr><td>سمك</td><td>٢٠٠ جرام</td></tr>
-</table>
-<ul style="margin-top:10px"><li>في يوم أكل البيت: خد من فوق الحلة، ومن غير زيت في السلطة.</li></ul></div>
-<div class="card tbl"><h2>الأسبوع</h2><table>
-<tr><th>اليوم</th><th>الغدا</th></tr>
-<tr><td>السبت</td><td>فراخ ورز</td></tr>
-<tr><td>الحد</td><td>فراخ وبطاطا مسلوقة</td></tr>
-<tr class="fast"><td>الاتنين</td><td>صيام (صفحة ٤)</td></tr>
-<tr><td>التلات</td><td>فراخ ومكرونة بالصلصة</td></tr>
-<tr><td>الأربع</td><td>سمك وبطاطا، أو فراخ</td></tr>
-<tr class="fast"><td>الخميس</td><td>صيام (صفحة ٤)</td></tr>
-<tr><td>الجمعة</td><td>لحمة مع رز أو عيش بلدي</td></tr>
-</table>
-<ul style="margin-top:10px"><li><b>أسبوع السفر:</b> الصيام التلات والأربع، والاتنين ياخد أكلة التلات، والخميس ياخد أكلة الأربع.</li></ul></div>
-<div class="foot">الفراخ ٢٠٠ جرام في اليوم بالكتير. قوم وانت لسه فيك مكان.</div>
+<div class="card opt"><h3>٢. فراخ ومكرونة بالصلصة</h3><ul>
+<li>٢٠٠ جرام فراخ (نيّة)</li>
+<li>٨٠ جرام مكرونة نيّة</li>
+<li>صلصة طماطم، وسلطة كبيرة</li>
+</ul></div>
+<div class="card opt"><h3>٣. لحمة ورز <span class="tag">يومين في الأسبوع بالكتير</span></h3><ul>
+<li>٣٠٠ جرام لحمة مطبوخة (حوالي ٤٠٠ جرام وهي نيّة)</li>
+<li>٥٠ جرام رز ني (حوالي ربع كوباية)</li>
+<li>سلطة كبيرة من غير زيت</li>
+</ul></div>
+</div>
+<div class="card"><h2>البدائل</h2><ul>
+<li><b>بدل الرز:</b> ٢٥٠ جرام بطاطا مسلوقة، أو رغيف عيش بلدي.</li>
+<li><b>بدل الفراخ:</b> ٢٠٠ جرام سمك.</li>
+<li><b>يوم المحشي:</b> ١٢ لـ ١٦ صابع محشي وعلبة زبادي، من غير رز.</li>
+<li><b>يوم اللحمة أو المحشي:</b> العشا يبقى خفيف (صفحة ٣).</li>
+</ul></div>
+<div class="card cook"><h2>للي بتطبخ</h2><ul>
+<li>وزني الرز والمكرونة والفراخ وهما نيّين، قبل الطبخ.</li>
+<li>عادي اطبخي أكل البيت زي ما بتطبخيه، وغرفيلي من فوق الحلة.</li>
+</ul></div>
+<div class="foot">قوم من على الأكل وانت لسه فيك مكان.</div>
 </section>
 
 <section class="page">
 <div class="num">٣ من ٤</div>
 <h1>العشا</h1>
-<div class="time">بعد الجيم</div>
-<div class="card main"><h2>الوجبة</h2><ul>
+<div class="time">بعد الجيم · آخر أكل في اليوم</div>
+<div class="card opt"><h2>الوجبة</h2><ul>
 <li>٣ بيضات</li>
-<li>٢٠٠ جرام قريش</li>
-<li>زبادي وخضار</li>
-<li>٢٥ جرام لوز أو عين جمل</li>
+<li>٢٠٠ جرام جبنة قريش</li>
+<li>علبة زبادي وخضار</li>
 <li>١٥٠ جرام بطاطا مسلوقة <span class="tag">في يوم الجيم بس</span></li>
 </ul></div>
 <div class="card"><h2>البدائل</h2><ul>
-<li><b>يوم الراحة:</b> من غير بطاطا، والباقي زي ما هو، وامشي ٣٠ لـ ٤٥ دقيقة.</li>
-<li><b>لو الغدا كان أكل بيت بدهنه:</b> من غير مكسرات، وخد زبادي بدل القريش.</li>
-<li><b>لو اتأخرت في الجيم:</b> ٣ بيضات و١٠٠ جرام بطاطا و١٠٠ جرام قريش بس.</li>
-<li><b>لو قريش الفطار مكان البيض:</b> قريش العشا ١٠٠ جرام.</li>
+<li><b>يوم الراحة:</b> من غير بطاطا، وامشي ٣٠ لـ ٤٥ دقيقة.</li>
+<li><b>يوم اللحمة أو المحشي في الغدا:</b> ٣ بيضات، وزبادي، وخضار بس.</li>
+<li><b>لو اتأخرت في الجيم:</b> ٣ بيضات، و١٠٠ جرام بطاطا، و١٠٠ جرام قريش.</li>
 </ul></div>
-<div class="foot">آخر أكل في اليوم. بعده مية بس.</div>
+<div class="card cook"><h2>للي بتطبخ</h2><ul>
+<li>العشا كله جاهز من البيض والبطاطا المسلوقين. بس قطّعي الخضار.</li>
+</ul></div>
+<div class="foot">بعد العشا مية بس.</div>
 </section>
 
 <section class="page">
 <div class="num">٤ من ٤</div>
 <h1>يوم الصيام</h1>
-<div class="time">الاتنين والخميس · أو التلات والأربع في أسبوع السفر</div>
-<div class="card tbl"><h2>وجبتين بس</h2><table>
-<tr><th>الوجبة</th><th>الأكل</th></tr>
-<tr><td>السحور</td><td>٣ بيضات، و٥٠ جرام شوفان أو نص رغيف بلدي، وزبادي، وخيار، ومية كتير</td></tr>
-<tr><td>الفطار مع أهلك</td><td>تمرتين ومية وشوربة، وبعدها أكل البيت بكميته (تحت)، وسلطة كبيرة، وفي الآخر زبادي وفاكهة</td></tr>
-</table></div>
-<div class="card tbl"><h2>بدائل الفطار (أكل البيت)</h2><table>
-<tr><th>الأكلة</th><th>كميتك</th></tr>
-<tr><td>لحمة بالرز</td><td>١٥٠ جرام لحمة، و٦ معالق رز</td></tr>
-<tr><td>فتة</td><td>طبق متوسط، و١٥٠ جرام لحمة</td></tr>
-<tr><td>محشي</td><td>٨ لـ ١٠ صوابع، و١٥٠ جرام فراخ أو زبادي</td></tr>
-<tr><td>مكرونة بالصلصة</td><td>طبق متوسط، و١٥٠ جرام فراخ أو لحمة مفرومة</td></tr>
-<tr><td>لحمة مسلوقة</td><td>١٥٠ جرام، و٦ معالق رز</td></tr>
-</table></div>
+<div class="time">الاتنين والخميس · أو التلات والأربع في أسبوع السفر · وجبتين بس</div>
+<div class="card opt"><h3>السحور (قبل الفجر)</h3><ul>
+<li>٣ بيضات</li>
+<li>٢٠٠ جرام بطاطا مسلوقة أو ٥٠ جرام شوفان</li>
+<li>علبة زبادي وخيار، ومية كتير</li>
+</ul></div>
+<div class="card opt"><h3>الفطار مع الأسرة (المغرب)</h3><ul>
+<li>تمرتين ومية وشوربة</li>
+<li>بعدها أكل البيت، اختار واحدة:
+<ul>
+<li>٣٠٠ جرام لحمة مطبوخة، و٥٠ جرام رز ني أو طبق فتة صغير</li>
+<li>١٢ لـ ١٦ صابع محشي، وعلبة زبادي</li>
+<li>٢٠٠ جرام فراخ نيّة، و٨٠ جرام مكرونة نيّة بالصلصة</li>
+</ul></li>
+<li>سلطة كبيرة، وفي الآخر فاكهة</li>
+</ul></div>
 <div class="card"><h2>افتكر</h2><ul>
-<li>من غير أي دهن بتضيفه انت: لا زيت سلطة، ولا مكسرات، ولا سمنة زيادة.</li>
-<li>خد من فوق الحلة.</li>
+<li>من غير زيت سلطة، ولا مكسرات، ولا سمنة زيادة.</li>
 <li>الجيم: يوم راحة ومشي ٣٠ دقيقة بعد الفطار، أو اتمرن الساعة ٨.</li>
 </ul></div>
-<div class="foot">كل أسبوعين وزن نفسك. لو الوزن ما نزلش، شيل معلقتين رز من الوجبة الكبيرة.</div>
+<div class="card cook"><h2>للي بتطبخ</h2><ul>
+<li>نفس أكل البيت العادي، بس غرفيلي الكمية المكتوبة من فوق الحلة.</li>
+</ul></div>
+<div class="foot">كل أسبوعين وزن نفسك. لو الوزن ما نزلش، قلّل الرز في الغدا ١٠ جرام.</div>
 </section>
 
 </body>
