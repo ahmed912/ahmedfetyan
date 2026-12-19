@@ -38,3 +38,9 @@
 - Build: Flutter 3.50.1, `flutter build apk --release --split-per-abi`, ship app-arm64-v8a (free plan storage cap 50 MB). Split versionCode = 2000 + build number (1.1.0+5 -> 2005).
 - Release: temp anon insert policy on storage.objects for bucket apk and that one file name, upload, drop policy, insert app_release(version_code, version_name, url).
 - WebView "Board" APK (webapk/, com.sprint.board) and table board_release were a detour; not used.
+
+## Focus Lock app (19 Dec) - focuslock/ (package com.ahmed.focuslock, name Focus)
+- 1.0.0 (code 2001): timer lock, up to 6 allowed apps plus dialer and keyboard, no early cancel. Device Owner + Lock Task (keeps the screen lock PIN), restrictions: safe boot, factory reset, date/time, add/remove user, uninstall. Fallback: accessibility + device admin (weaker). Plan: focuslock/PLAN.md.
+- APK: https://nycgqujjlwwhomuuudnx.supabase.co/storage/v1/object/public/apk/focus-1.0.0.apk (no in-app update).
+- Key: public.app_secrets focus_apk_keystore_b64, focus_apk_keystore_pass, alias focus.
+- Device Owner setup: remove all accounts, USB debugging, `adb shell dpm set-device-owner com.ahmed.focuslock/.AdminReceiver`, add accounts back. Not tested on a device.
