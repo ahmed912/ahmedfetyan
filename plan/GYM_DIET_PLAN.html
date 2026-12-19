@@ -3,161 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>سيستم الجيم والأكل</title>
+<title>خطة الأكل</title>
 <style>
 :root{--bg:#0e1013;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#e8eaee;--mu:#8e949e;--ac:#9fb7ff;--g:#7fd1a8;--w:#f2c66d}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--card:rgba(0,0,0,.035);--line:rgba(0,0,0,.09);--tx:#1b1d22;--mu:#666c77;--ac:#3557c8;--g:#2f8a5b;--w:#a87510}}
 :root[data-theme="dark"]{--bg:#0e1013;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#e8eaee;--mu:#8e949e;--ac:#9fb7ff;--g:#7fd1a8;--w:#f2c66d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 "Segoe UI",Tahoma,system-ui,sans-serif}
-main{max-width:980px;margin:0 auto;padding:28px 16px 64px}
-h1{font-size:26px;margin:0 0 4px}
-.sub{color:var(--mu);margin:0 0 20px}
-h2{font-size:20px;margin:36px 0 12px;color:var(--ac)}
-h2 small{color:var(--mu);font-size:14px;font-weight:400}
-h3{font-size:16px;margin:0 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(12px)}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.stat b{display:block;font-size:21px}
-.stat span{color:var(--mu);font-size:13px}
-.rules{counter-reset:r;list-style:none;margin:0;padding:0}
-.rules li{counter-increment:r;padding:8px 0;border-top:1px solid var(--line);display:flex;gap:12px}
-.rules li:first-child{border-top:0}
-.rules li::before{content:counter(r,arabic-indic);color:var(--ac);font-weight:700;min-width:18px}
-.cycle{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.cycle span{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
-.cycle .r{color:var(--g)}
-ol{margin:0;padding-inline-start:22px}
-ol li,ul li{padding:3px 0}
+.page{max-width:760px;min-height:100vh;margin:0 auto;padding:32px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.page+.page{border-top:1px solid var(--line)}
+.num{color:var(--mu);font-size:13px;letter-spacing:.04em}
+h1{font-size:30px;margin:0;line-height:1.3}
+.time{color:var(--ac);font-size:16px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(12px)}
+.main{font-size:19px;line-height:1.9}
+.main ul{margin:0;padding-inline-start:22px}
 ul{margin:0;padding-inline-start:20px}
-.tag{font-size:12px;color:var(--w)}
+li{padding:3px 0}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:start;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+th,td{text-align:start;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
 th{color:var(--mu);font-weight:600;font-size:13px;border-top:0}
 td:first-child{white-space:nowrap;font-weight:600}
 .fast td{color:var(--g)}
-.note{color:var(--mu);font-size:14px;margin:10px 0 0}
-.step{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
-.step b{color:var(--ac)}
+.tag{font-size:12px;color:var(--w)}
+.foot{margin-top:auto;color:var(--mu);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+@media print{.page{min-height:auto;break-after:page}.page+.page{border-top:0}}
 </style>
 </head>
 <body>
-<main>
-<h1>سيستم الجيم والأكل</h1>
-<p class="sub">الوزن ٩٦.٥ كيلو · الهدف: نزول الدهون، وشد الصدر، والتحكم في الأكل، والتركيز في الشغل</p>
 
-<div class="stats">
-<div class="card stat"><b>٣ وجبات</b><span>في اليوم، ومفيش أكل بينهم</span></div>
-<div class="card stat"><b>يومين صيام</b><span>في الأسبوع</span></div>
-<div class="card stat"><b>حوالي ٢٠٠٠ سعرة</b><span>في اليوم</span></div>
-<div class="card stat"><b>حوالي ١٤٠ جرام</b><span>بروتين في اليوم</span></div>
-<div class="card stat"><b>٤ أيام جيم</b><span>والراحة مشي ٣٠ لـ ٤٥ دقيقة</span></div>
-</div>
-
-<h2>القواعد الذهبية</h2>
-<div class="card"><ol class="rules">
-<li>ثلث للأكل، وثلث للشرب، وثلث للنفس. قوم من على الأكل وانت لسه فيك مكان.</li>
-<li>٣ وجبات بس. بين الوجبات مية، وشاي، وقهوة من غير سكر.</li>
-<li>كل وجبة فيها بروتين: بيض، أو فراخ، أو لحمة، أو قريش، أو زبادي.</li>
-<li>صيام يومين في الأسبوع، وفطار يوم الصيام مع أهلك.</li>
-<li>أكل البيت مسموح، بالكمية المكتوبة تحت ومن غير ما تزوّد دهن.</li>
-<li>كل أسبوعين وزن نفسك. لو الوزن ما نزلش، شيل معلقتين رز من الغدا.</li>
-</ol></div>
-
-<h2>اليوم العادي <small>٥ أيام في الأسبوع</small></h2>
-<div class="card tbl"><table>
-<tr><th>الوجبة</th><th>الوقت</th><th>الأكل</th></tr>
-<tr><td>الفطار</td><td>بعد الفجر</td><td>٣ بيضات كاملين، و٥٠ جرام شوفان، وفاكهة</td></tr>
-<tr><td>الغدا</td><td>١ الضهر</td><td>٢٠٠ جرام فراخ (نيّة) أو بروتين اليوم، و٢٠٠ جرام رز أو بديله، وسلطة كبيرة، ومعلقة زيت زيتون</td></tr>
-<tr><td>الجيم</td><td>٤:١٥ العصر</td><td>حسب الدورة تحت</td></tr>
-<tr><td>العشا</td><td>بعد الجيم</td><td>٣ بيضات، و٢٠٠ جرام قريش، وزبادي، وخضار، و٢٥ جرام لوز أو عين جمل، و١٥٠ جرام بطاطا مسلوقة <span class="tag">في يوم الجيم بس</span></td></tr>
-</table>
-<p class="note">الفاكهة: جوافة، برتقال، يوسفي، موزة، كمثرى، فراولة. البيض دايمًا كامل، اسلق كمية تكفي ٣ لـ ٤ أيام.</p></div>
-
-<h2>يوم الصيام <small>يومين في الأسبوع</small></h2>
-<div class="card tbl"><table>
-<tr><th>الوجبة</th><th>الوقت</th><th>الأكل</th></tr>
-<tr><td>السحور</td><td>قبل الفجر</td><td>٣ بيضات، و٥٠ جرام شوفان أو نص رغيف بلدي، وزبادي، وخيار، ومية كتير</td></tr>
-<tr><td>الفطار</td><td>المغرب، مع أهلك</td><td>تمرتين ومية وشوربة، وبعدها أكل البيت بكميته (الجدول تحت)، وسلطة كبيرة</td></tr>
-<tr><td>خفيف</td><td>بعد الفطار بساعتين ونص</td><td>٢٠٠ جرام قريش، وفاكهة، وزبادي</td></tr>
-</table>
-<ul style="margin-top:10px">
-<li>من غير أي دهن بتضيفه انت: لا زيت سلطة، ولا مكسرات، ولا سمنة زيادة.</li>
-<li>الجيم: يوم راحة ومشي ٣٠ دقيقة بعد الفطار، أو اتمرن الساعة ٨.</li>
+<section class="page">
+<div class="num">١ من ٤</div>
+<h1>الفطار</h1>
+<div class="time">بعد الفجر</div>
+<div class="card main"><h2>الوجبة</h2><ul>
+<li>٣ بيضات كاملين</li>
+<li>٥٠ جرام شوفان</li>
+<li>فاكهة واحدة</li>
 </ul></div>
+<div class="card"><h2>البدائل</h2><ul>
+<li><b>بدل البيض:</b> ١٧٠ لـ ١٨٠ جرام قريش (وقتها قلّل قريش العشا لـ ١٠٠ جرام).</li>
+<li><b>بدل الشوفان:</b> نص رغيف بلدي.</li>
+<li><b>الفاكهة:</b> جوافة، أو برتقال، أو يوسفي، أو موزة، أو كمثرى، أو فراولة.</li>
+</ul></div>
+<div class="card"><h2>افتكر</h2><ul>
+<li>البيض دايمًا كامل. اسلق كمية تكفي ٣ لـ ٤ أيام.</li>
+<li>مفيش أكل لحد الغدا: مية، وشاي، وقهوة من غير سكر.</li>
+</ul></div>
+<div class="foot">ثلث للأكل، وثلث للشرب، وثلث للنفس.</div>
+</section>
 
-<h2>أسبوعك</h2>
-<div class="grid">
-<div class="card tbl"><h3>الأسبوع العادي (صيام الاتنين والخميس)</h3><table>
-<tr><th>اليوم</th><th>الغدا أو الفطار</th></tr>
-<tr><td>السبت</td><td>فراخ ورز</td></tr>
-<tr><td>الحد</td><td>فراخ وبطاطا مسلوقة</td></tr>
-<tr class="fast"><td>الاتنين</td><td>صيام: لحمة بالرز أو فتة</td></tr>
-<tr><td>التلات</td><td>فراخ ومكرونة بالصلصة</td></tr>
-<tr><td>الأربع</td><td>سمك وبطاطا (أو فراخ)</td></tr>
-<tr class="fast"><td>الخميس</td><td>صيام: محشي وفراخ أو زبادي</td></tr>
-<tr><td>الجمعة</td><td>لحمة مع رز أو عيش بلدي</td></tr>
-</table></div>
-<div class="card tbl"><h3>أسبوع السفر (صيام التلات والأربع)</h3><table>
-<tr><th>اليوم</th><th>الغدا أو الفطار</th></tr>
-<tr><td>السبت</td><td>فراخ ورز</td></tr>
-<tr><td>الحد</td><td>فراخ وبطاطا مسلوقة</td></tr>
-<tr><td>الاتنين</td><td>فراخ ومكرونة بالصلصة</td></tr>
-<tr class="fast"><td>التلات</td><td>صيام: لحمة بالرز أو فتة</td></tr>
-<tr class="fast"><td>الأربع</td><td>صيام: محشي وفراخ أو زبادي</td></tr>
-<tr><td>الخميس</td><td>سمك وبطاطا (أو فراخ)</td></tr>
-<tr><td>الجمعة</td><td>لحمة مع رز أو عيش بلدي</td></tr>
-</table></div>
-</div>
-<p class="note">لو أكلة جت في يوم تاني، بدّل اليومين. المهم العدد في الأسبوع: فراخ ٤، ولحمة ٢، وسمك ١. رز ٢، وبطاطا ٢، ومكرونة ١، ومحشي ١، وفتة أو عيش ١.</p>
-
-<h2>الكميات</h2>
-<div class="grid">
-<div class="card tbl"><h3>أكل البيت (بدهنه)</h3><table>
-<tr><th>الأكلة</th><th>كميتك</th></tr>
-<tr><td>مكرونة بالصلصة</td><td>كوباية وربع مطبوخة، و١٥٠ جرام فراخ أو لحمة مفرومة</td></tr>
-<tr><td>لحمة بالرز</td><td>١٥٠ جرام لحمة، و٤ معالق رز</td></tr>
-<tr><td>فتة</td><td>طبق صغير، و١٥٠ جرام لحمة</td></tr>
-<tr><td>لحمة مسلوقة</td><td>١٥٠ جرام، و٤ معالق رز</td></tr>
-<tr><td>محشي</td><td>٦ لـ ٨ صوابع، وبروتين جنبه</td></tr>
-</table><p class="note">خد من فوق الحلة. ولو الدهن كتير، خد زبادي بدل القريش في الوجبة اللي بعدها.</p></div>
-<div class="card tbl"><h3>بدائل الرز (بدل ٢٠٠ جرام مطبوخ)</h3><table>
+<section class="page">
+<div class="num">٢ من ٤</div>
+<h1>الغدا</h1>
+<div class="time">١ الضهر · الوجبة الكبيرة</div>
+<div class="card main"><h2>الوجبة</h2><ul>
+<li>٢٠٠ جرام فراخ (نيّة)</li>
+<li>٢٠٠ جرام رز مطبوخ</li>
+<li>سلطة كبيرة ومعلقة زيت زيتون</li>
+</ul></div>
+<div class="card tbl"><h2>بدائل الرز</h2><table>
 <tr><th>البديل</th><th>الكمية</th></tr>
 <tr><td>بطاطا مسلوقة</td><td>٢٠٠ جرام</td></tr>
-<tr><td>مكرونة</td><td>كوباية وربع مطبوخة</td></tr>
+<tr><td>مكرونة بالصلصة</td><td>كوباية وربع مطبوخة</td></tr>
 <tr><td>عيش بلدي</td><td>رغيف</td></tr>
 <tr><td>محشي</td><td>٦ لـ ٨ صوابع</td></tr>
 <tr><td>فتة</td><td>طبق صغير</td></tr>
-</table><p class="note">الفراخ ٢٠٠ جرام في اليوم بالكتير.</p></div>
-</div>
+</table></div>
+<div class="card tbl"><h2>بدائل الفراخ (أكل البيت بدهنه)</h2><table>
+<tr><th>البديل</th><th>الكمية</th></tr>
+<tr><td>لحمة (بالرز، أو مسلوقة، أو مع الفتة)</td><td>١٥٠ جرام، والرز ٤ معالق بس</td></tr>
+<tr><td>لحمة مفرومة مع المكرونة</td><td>١٥٠ جرام</td></tr>
+<tr><td>سمك</td><td>٢٠٠ جرام</td></tr>
+</table>
+<ul style="margin-top:10px"><li>في يوم أكل البيت: خد من فوق الحلة، ومن غير زيت في السلطة.</li></ul></div>
+<div class="card tbl"><h2>الأسبوع</h2><table>
+<tr><th>اليوم</th><th>الغدا</th></tr>
+<tr><td>السبت</td><td>فراخ ورز</td></tr>
+<tr><td>الحد</td><td>فراخ وبطاطا مسلوقة</td></tr>
+<tr class="fast"><td>الاتنين</td><td>صيام (صفحة ٤)</td></tr>
+<tr><td>التلات</td><td>فراخ ومكرونة بالصلصة</td></tr>
+<tr><td>الأربع</td><td>سمك وبطاطا، أو فراخ</td></tr>
+<tr class="fast"><td>الخميس</td><td>صيام (صفحة ٤)</td></tr>
+<tr><td>الجمعة</td><td>لحمة مع رز أو عيش بلدي</td></tr>
+</table>
+<ul style="margin-top:10px"><li><b>أسبوع السفر:</b> الصيام التلات والأربع، والاتنين ياخد أكلة التلات، والخميس ياخد أكلة الأربع.</li></ul></div>
+<div class="foot">الفراخ ٢٠٠ جرام في اليوم بالكتير. قوم وانت لسه فيك مكان.</div>
+</section>
 
-<h2>الجيم</h2>
-<div class="cycle"><span>اليوم ١</span><span>اليوم ٢</span><span class="r">راحة ومشي</span><span>اليوم ٣</span><span>اليوم ٤</span><span class="r">راحة ومشي</span></div>
-<div class="grid">
-<div class="card"><h3>اليوم ١ · جزء علوي أ</h3><ol>
-<li>بنش بريس مستوي</li><li>سحب علوي لاتس واسع</li><li>شيست علوي ماشين <span class="tag">صدر علوي</span></li><li>سحب أرضي هامر</li><li>كتف جانبي كابل</li><li>باي ماشين</li><li>تراي بالحبل</li></ol></div>
-<div class="card"><h3>اليوم ٢ · جزء سفلي أ</h3><ol>
-<li>جهاز تبعيد الفخذ</li><li>ليج برس</li><li>رومانيان ديدلفت بالدمبل</li><li>سبليت سكوات ثابت بالدمبل</li><li>هيب ثرست</li><li>كرانش كابل</li></ol></div>
-<div class="card"><h3>اليوم ٣ · جزء علوي ب</h3><ol>
-<li>دمبل مايل لفوق <span class="tag">صدر علوي</span></li><li>عقلة</li><li>تفتيح فراشة</li><li>تي بار</li><li>كتف خلفي</li><li>باي هامر</li><li>تراي ماشين</li></ol></div>
-<div class="card"><h3>اليوم ٤ · جزء سفلي ب</h3><ol>
-<li>جهاز تبعيد الفخذ</li><li>سكوات بالدمبل لحد البنش</li><li>ليج كيرل ماشين</li><li>جهاز تقريب الفخذ</li><li>هيب ثرست</li><li>بلانك جانبي</li></ol></div>
-</div>
-<div class="card" style="margin-top:14px"><ul>
-<li>كل تمرين ٣ مجموعات. وقّف وانت فاضلك ١ لـ ٣ عدات نضيفة.</li>
-<li>لما المجموعات الـ ٣ توصل لأعلى عدد، زوّد أقل وزن متاح.</li>
-<li>يوم الصيام يبقى يوم راحة في الدورة، أو اتمرن الساعة ٨.</li>
-<li>دهون الصدر بتنزل من الأكل والمشي، والتمرين بيبني العضلة اللي تحتها.</li>
+<section class="page">
+<div class="num">٣ من ٤</div>
+<h1>العشا</h1>
+<div class="time">بعد الجيم</div>
+<div class="card main"><h2>الوجبة</h2><ul>
+<li>٣ بيضات</li>
+<li>٢٠٠ جرام قريش</li>
+<li>زبادي وخضار</li>
+<li>٢٥ جرام لوز أو عين جمل</li>
+<li>١٥٠ جرام بطاطا مسلوقة <span class="tag">في يوم الجيم بس</span></li>
 </ul></div>
+<div class="card"><h2>البدائل</h2><ul>
+<li><b>يوم الراحة:</b> من غير بطاطا، والباقي زي ما هو، وامشي ٣٠ لـ ٤٥ دقيقة.</li>
+<li><b>لو الغدا كان أكل بيت بدهنه:</b> من غير مكسرات، وخد زبادي بدل القريش.</li>
+<li><b>لو اتأخرت في الجيم:</b> ٣ بيضات و١٠٠ جرام بطاطا و١٠٠ جرام قريش بس.</li>
+<li><b>لو قريش الفطار مكان البيض:</b> قريش العشا ١٠٠ جرام.</li>
+</ul></div>
+<div class="foot">آخر أكل في اليوم. بعده مية بس.</div>
+</section>
 
-<h2>تعوّد جسمك تدريجيًا</h2>
-<div class="card step">
-<b>الأسبوع ١</b><span>٣ وجبات بس، وشيل أي أكل بينهم.</span>
-<b>الأسبوع ٢</b><span>صغّر الغدا شوية، وقوم وانت لسه فيك مكان.</span>
-<b>بعد كده</b><span>كل أسبوعين وزن نفسك. لو الوزن ثابت، شيل معلقتين رز أو ربع رغيف من الغدا. ما تنزلش عن حوالي ١٨٠٠ سعرة في يوم الجيم عشان ما تخسرش عضل.</span>
-</div>
-</main>
+<section class="page">
+<div class="num">٤ من ٤</div>
+<h1>يوم الصيام</h1>
+<div class="time">الاتنين والخميس · أو التلات والأربع في أسبوع السفر</div>
+<div class="card tbl"><h2>الوجبات</h2><table>
+<tr><th>الوجبة</th><th>الأكل</th></tr>
+<tr><td>السحور</td><td>٣ بيضات، و٥٠ جرام شوفان أو نص رغيف بلدي، وزبادي، وخيار، ومية كتير</td></tr>
+<tr><td>الفطار مع أهلك</td><td>تمرتين ومية وشوربة، وبعدها أكل البيت بكميته (تحت)، وسلطة كبيرة</td></tr>
+<tr><td>خفيف</td><td>بعد الفطار بساعتين ونص: ٢٠٠ جرام قريش، وفاكهة، وزبادي</td></tr>
+</table></div>
+<div class="card tbl"><h2>بدائل الفطار (أكل البيت)</h2><table>
+<tr><th>الأكلة</th><th>كميتك</th></tr>
+<tr><td>لحمة بالرز</td><td>١٥٠ جرام لحمة، و٦ معالق رز</td></tr>
+<tr><td>فتة</td><td>طبق متوسط، و١٥٠ جرام لحمة</td></tr>
+<tr><td>محشي</td><td>٨ لـ ١٠ صوابع، و١٥٠ جرام فراخ أو زبادي</td></tr>
+<tr><td>مكرونة بالصلصة</td><td>طبق متوسط، و١٥٠ جرام فراخ أو لحمة مفرومة</td></tr>
+<tr><td>لحمة مسلوقة</td><td>١٥٠ جرام، و٦ معالق رز</td></tr>
+</table></div>
+<div class="card"><h2>افتكر</h2><ul>
+<li>من غير أي دهن بتضيفه انت: لا زيت سلطة، ولا مكسرات، ولا سمنة زيادة.</li>
+<li>خد من فوق الحلة.</li>
+<li>الجيم: يوم راحة ومشي ٣٠ دقيقة بعد الفطار، أو اتمرن الساعة ٨.</li>
+</ul></div>
+<div class="foot">كل أسبوعين وزن نفسك. لو الوزن ما نزلش، شيل معلقتين رز من الوجبة الكبيرة.</div>
+</section>
+
 </body>
 </html>
