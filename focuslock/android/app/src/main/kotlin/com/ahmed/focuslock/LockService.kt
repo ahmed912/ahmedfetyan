@@ -65,7 +65,8 @@ class LockService : Service() {
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("focus", "Focus", NotificationManager.IMPORTANCE_LOW))
-        startForeground(7, build(Store.remaining(this)), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(7, build(Store.remaining(this)), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(7, build(Store.remaining(this)))
         h.removeCallbacks(loop); h.post(loop)
         h.removeCallbacks(guard); h.post(guard)
         return START_STICKY

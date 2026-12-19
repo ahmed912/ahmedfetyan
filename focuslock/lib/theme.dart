@@ -10,13 +10,13 @@ class C {
 }
 
 ThemeData buildTheme() => ThemeData(
-      brightness: Brightness.dark,
-      useMaterial3: true,
-      scaffoldBackgroundColor: C.bg,
-      colorScheme: const ColorScheme.dark(
-        primary: C.accent,
-        surface: C.surface,
-        onSurface: C.ink,
-      ),
-      dividerColor: C.line,
-    );
+  brightness: Brightness.dark,
+  useMaterial3: true,
+  scaffoldBackgroundColor: C.bg,
+  colorScheme: const ColorScheme.dark(
+    primary: C.accent,
+    surface: C.surface,
+    onSurface: C.ink,
+  ),
+  dividerColor: C.line,
+);

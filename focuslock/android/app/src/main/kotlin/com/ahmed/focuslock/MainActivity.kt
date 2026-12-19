@@ -49,13 +49,17 @@ class MainActivity : FlutterActivity() {
                     "isDeviceOwner" -> res.success(Locker.isOwner(this))
                     "listApps" -> {
                         val pm = packageManager
-                        val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                        val out = pm.queryIntentActivities(q, 0)
-                            .map { it.activityInfo.packageName }.distinct()
-                            .filter { it != packageName }
-                            .mapNotNull { try { mapOf("package" to it, "label" to pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString(), "icon" to (try { icon(pm, it) } catch (_: Exception) { ByteArray(0) })) } catch (_: Exception) { null } }
-                            .sortedBy { (it["label"] as String).lowercase() }
-                        res.success(out)
+                        Thread {
+                            val out = try {
+                                val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                pm.queryIntentActivities(q, 0)
+                                    .map { it.activityInfo.packageName }.distinct()
+                                    .filter { it != packageName }
+                                    .mapNotNull { try { mapOf("package" to it, "label" to pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString(), "icon" to (try { icon(pm, it) } catch (_: Exception) { ByteArray(0) })) } catch (_: Exception) { null } }
+                                    .sortedBy { (it["label"] as String).lowercase() }
+                            } catch (_: Exception) { emptyList() }
+                            runOnUiThread { res.success(out) }
+                        }.start()
                     }
                     "start" -> {
                         val ms = (call.argument<Number>("durationMs"))!!.toLong()
@@ -86,7 +90,7 @@ class MainActivity : FlutterActivity() {
                         "overlay" to Settings.canDrawOverlays(this),
                         "admin" to (getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager).isAdminActive(ComponentName(this, AdminReceiver::class.java)),
                         "battery" to (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName),
-                        "alarms" to (getSystemService(ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms(),
+                        "alarms" to (android.os.Build.VERSION.SDK_INT < 31 || (getSystemService(ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()),
                         "notifications" to (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).areNotificationsEnabled(),
                         "usage" to (getSystemService(APP_OPS_SERVICE) as AppOpsManager).unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName).let { it == AppOpsManager.MODE_ALLOWED },
                         "seen" to Store.prefs(this).getBoolean("permsSeen", false)))

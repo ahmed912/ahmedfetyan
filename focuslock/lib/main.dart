@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import 'native.dart';
 import 'screens.dart';
 import 'theme.dart';
@@ -7,19 +9,19 @@ import 'theme.dart';
 void main() => runApp(const FocusApp());
 
 class FocusApp extends StatelessWidget {
-  const FocusApp({super.key});
+  final Widget home;
+  const FocusApp({super.key, this.home = const Root()});
+  // No Arabic locale: the default Material strings only ship for English and
+  // a missing locale turns TextField and BackButton into grey error boxes.
+  // RTL comes from the Directionality wrapper instead.
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Focus',
+        debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
-        localizationsDelegates: const [
-          DefaultMaterialLocalizations.delegate,
-          DefaultWidgetsLocalizations.delegate,
-        ],
-        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
-        home: const Root(),
+        builder: (c, w) =>
+            Directionality(textDirection: TextDirection.rtl, child: w!),
+        home: home,
       );
 }
 
@@ -31,8 +33,9 @@ class Root extends StatefulWidget {
 
 class _RootState extends State<Root> with WidgetsBindingObserver {
   Map st = {};
-  List<AppInfo> apps = [];
-  bool owner = false, ready = false;
+  Map perms = {};
+  List<AppInfo>? apps;
+  bool owner = false, ready = false, skipPerms = false;
   Timer? t;
   int remaining = 0;
   final sw = Stopwatch();
@@ -46,48 +49,54 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
   }
 
   Future<void> _init() async {
-    try { owner = await Native.isDeviceOwner(); } catch (_) {}
-    try { apps = await Native.listApps(); } catch (_) {}
-    try { await _refresh(); } catch (_) { if (mounted) setState(() => ready = true); }
-    final ps = await Native.fallbackStatus();
-    if (ps['seen'] != true && mounted) {
-      await Native.permsSeen();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || st['locked'] == true) return;
-        Navigator.push(context, MaterialPageRoute(builder: (_) => PermsScreen(onDone: () {
-              Navigator.pop(context);
-              if (!owner) _status();
-            })));
-      });
+    try {
+      owner = await Native.isDeviceOwner();
+    } catch (_) {}
+    await _loadPerms();
+    try {
+      await _refresh();
+    } catch (_) {}
+    if (mounted) setState(() => ready = true);
+    try {
+      apps = await Native.listApps();
+    } catch (_) {
+      apps = [];
     }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadPerms() async {
+    try {
+      perms = await Native.fallbackStatus();
+    } catch (_) {}
+    if (mounted) setState(() {});
   }
 
   Future<void> _refresh() async {
     st = await Native.state();
     remaining = (st['remaining'] as num?)?.toInt() ?? 0;
-    sw..reset()..start();
-    if (mounted) setState(() => ready = true);
+    sw
+      ..reset()
+      ..start();
+    if (mounted) setState(() {});
   }
 
-  int _base = 0;
   Future<void> _tick() async {
-    if (st['locked'] == true) {
-      if (_base == 0) _base = remaining;
-      final r = (remaining - sw.elapsedMilliseconds);
-      if (r <= 0) {
-        await _refresh();
-      } else if (mounted) {
-        setState(() => _base = r);
-      }
+    if (st['locked'] != true) return;
+    if (remaining - sw.elapsedMilliseconds <= 0) {
+      await _refresh();
+    } else if (mounted) {
+      setState(() {});
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _refresh();
+    if (s == AppLifecycleState.resumed) {
+      _refresh();
+      _loadPerms();
+    }
   }
-
-  void _status() => Navigator.push(context, MaterialPageRoute(builder: (_) => StatusScreen(owner: owner)));
 
   @override
   void dispose() {
@@ -96,24 +105,40 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  bool get _needPerms =>
+      !owner && !skipPerms && PermsScreen.required.any((k) => perms[k] != true);
+
   @override
   Widget build(BuildContext context) {
-    if (!ready) return const Scaffold();
+    if (!ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     if (st['locked'] == true) {
       final pk = (st['packages'] as List).cast<String>();
       final r = (remaining - sw.elapsedMilliseconds).clamp(0, 1 << 40);
-      return LockedScreen(remaining: r, apps: apps.where((a) => pk.contains(a.package)).toList(), onLaunch: Native.launch);
+      return LockedScreen(
+        remaining: r,
+        apps: (apps ?? []).where((a) => pk.contains(a.package)).toList(),
+        onLaunch: Native.launch,
+      );
     }
     if (st['done'] == true) {
-      return DoneScreen(onBack: () async {
-        await Native.ack();
-        await _refresh();
-      });
+      return DoneScreen(
+        onBack: () async {
+          await Native.ack();
+          await _refresh();
+        },
+      );
+    }
+    if (_needPerms) {
+      return PermsScreen(
+        status: perms,
+        onDone: () => setState(() => skipPerms = true),
+      );
     }
     return SetupScreen(
       apps: apps,
-      owner: owner,
-      onStatus: _status,
+      onPerms: () => setState(() => skipPerms = false),
       onStart: (ms, pk) async {
         await Native.start(ms, pk);
         await _refresh();
