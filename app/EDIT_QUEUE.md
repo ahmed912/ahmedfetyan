@@ -64,3 +64,13 @@ ROLLBACK 28 Nov: live app is back on version 1795866071 (all old pages present).
 - 19 Dec: Diet plan in the app (his words: "حطهولي في التطبيق"). Replace the old diet section in module68 with the 4 page plan in plan/GYM_DIET_PLAN.html (breakfast, lunch 3 options, dinner, fasting day), plus a link to plan/GYM_DIET_PLAN.pdf. Not vital, so it waits for the Tue 22 Dec 6 pm window unless he says "vital". App was stopped on his order; this request reopens it for this item only.
 PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Finance only (Timer and Projects hidden, code and data kept, timer still syncs saved sessions on load), visual diet plan inside Gym (iframe, follows app theme). Rollback: delete app_code rows of 1797674475 (previous 1797671513).
 - 19 Dec NEXT: daily meal checklist in Gym (breakfast, lunch, dinner, or suhoor and iftar on a fasting day), photo plus details per meal, saved for reports. Needs his go or "vital".
+36. NINJA GYM PLAN v3 (his words, 26 Dec: "رجع الجيم ٥ تمارين حد اقصي في اليوم يخلصوا في نص ساعة، حد اقصي ٥ ايام، وكل يوم بعده تمشيه، مرتين رجل، وحافظ علي التكرارات والسيستم"; then "التزام ساعة، نص جيم ونص مشي"; chose "اول خطة"). In Ninja (phone/assets/gym.json + gym.dart cycle + gym_screen.dart), same reps and system:
+   - Cycle D1, D2, Rest, D3, D4, D5, Rest (5 positions, was 4). Fasting day = rest. 30 min walk after every session, 30 to 45 min walk on rest days.
+   - 5 exercises a day, 3 sets, rest 75 s first exercise and 45 s others, warm-up 3 min, session 30 min.
+   - D1 Upper A: bench 6-8, wide pulldown 8-10, incline machine 10-12, hammer row 8-10, cable lateral 12-15.
+   - D2 Lower A: abduction 15, leg press 12, DB RDL 10, split squat 10/leg, hip thrust 12.
+   - D3 Upper B: incline DB 8-10, pull-up 6-10, fly 12-15, T-bar 8-12, rear delt 12-15.
+   - D4 Lower B: abduction 15, DB squat to bench 10, leg curl 12, adduction 12, hip thrust 12.
+   - D5 Arms/core: DB lateral 12-15, biceps machine 10-12, rope pushdown 12-15, hammer curl 10-12, cable crunch 12-15.
+   - Gym log in the Gym tab: one line per visit (date and weekday, day name, sets), this week's visits of 5 on top. Old sessions stay; no data change.
+   [queued 26 Dec, not vital; window Tue 29 Dec 18:00 Cairo]
