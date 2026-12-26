@@ -32,6 +32,7 @@ void main() {
   test('names', () {
     expect([for (var i = 7; i < 11; i++) p.t(i)],
         ['اليوم 1', 'اليوم 2', 'اليوم 3', 'اليوم 4']);
+    expect(p.t(11), 'اليوم 5');
   });
 
   test('next follows last done, no weekday logic', () {
@@ -45,14 +46,14 @@ void main() {
 
   test('cycle completes then Day 1', () {
     final g = {
-      for (var i = 0; i < 4; i++)
+      for (var i = 0; i < 5; i++)
         'x_2026-11-${20 + i}': {
           ...xdoc('2026-11-${20 + i}', 7 + i, p.slots(7 + i)),
           'at': 1000 + i
         }
     };
     expect(nextPos(g, p, '2026-11-28'), 0);
-    expect(week(g, p, '2026-11-28').sublist(0, 4), List.filled(4, 'done'));
+    expect(week(g, p, '2026-11-28'), List.filled(5, 'done'));
   });
 
   test('two week gap keeps state, no date reset', () {
@@ -188,5 +189,37 @@ void main() {
     for (final e in before.entries) {
       expect(jsonEncode(gym[e.key]), e.value);
     }
+  });
+
+  test('v3 plan: 5 exercises a day, legs twice, core and forearms', () {
+    for (final i in gymIdx) {
+      expect(p.slots(i), 5, reason: p.f(i));
+    }
+    final ms = [for (final i in gymIdx) for (final s in p.sl(i)!) (s as Map)['m']];
+    expect(ms.where((m) => m == 'core').length, greaterThanOrEqualTo(3));
+    expect(ms.where((m) => m == 'forearms').length, greaterThanOrEqualTo(3));
+    expect([for (final i in gymIdx) p.f(i)].where((f) => f.contains('سفلي')).length, 2);
+  });
+
+  test('after D5 the cycle starts again at Day 1', () {
+    final g = {
+      for (var i = 0; i < 4; i++)
+        'x_2026-12-${10 + i}': {...xdoc('2026-12-${10 + i}', 7 + i, p.slots(7 + i)), 'at': 1000 + i}
+    };
+    expect(nextPos(g, p, '2026-12-15'), 4);
+    g['x_2026-12-15'] = {...xdoc('2026-12-15', 11, p.slots(11)), 'at': 2000};
+    expect(nextPos(g, p, '2026-12-16'), 0);
+  });
+
+  test('gym log: one line per visit and weekly count', () {
+    final g = {
+      'x_2026-12-19': {...xdoc('2026-12-19', 7, 3), 'at': 1},
+      'x_2026-12-20': {...xdoc('2026-12-20', 8, 5), 'at': 2},
+      'x_2026-12-10': {...xdoc('2026-12-10', 9, 5), 'at': 3},
+    };
+    final log = gymLog(g, p);
+    expect([for (final v in log) v.date], ['2026-12-20', '2026-12-19', '2026-12-10']);
+    expect(log[1].sets, 3);
+    expect(visitsThisWeek(log, '2026-12-22'), 2);
   });
 }

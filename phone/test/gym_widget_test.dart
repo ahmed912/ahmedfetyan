@@ -54,7 +54,9 @@ void main() {
 
     await t.tap(find.byKey(const Key('row-0')));
     await settle(t);
-    expect(find.text('1 من ${p.slots(7)}'), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('foot-count'))) as Text).data, '1 من ${p.slots(7)}');
+    expect(find.byKey(const Key('gym-log')), findsOneWidget);
+    expect(find.text('الأسبوع ده 1 من 5'), findsOneWidget);
     expect(s.get('gym', 'x_2026-11-28')!['day'], 7);
 
     await t.longPress(find.byKey(const Key('row-2')));
@@ -69,6 +71,7 @@ void main() {
 
     await t.tap(find.byKey(const Key('strip-4')));
     await t.pump();
-    expect(find.text('يوم إضافي (اختياري)'), findsOneWidget);
+    expect(find.text('كتف وذراع وبطن'), findsOneWidget);
+    expect(find.text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · اليوم ٥ · راحة'), findsOneWidget);
   });
 }

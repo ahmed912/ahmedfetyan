@@ -73,4 +73,4 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
    - D4 Lower B: abduction 15, DB squat to bench 10, leg curl 12, hip thrust 12, side plank 30 s/side.
    - D5 Shoulders, arms, core: DB lateral 12-15, biceps machine 10-12, rope pushdown 12-15, wrist curl 15-20, cable crunch 12-15.
    - Gym log in the Gym tab: one line per visit (date and weekday, day name, sets), this week's visits of 5 on top. Old sessions stay; no data change.
-   [queued 26 Dec, not vital; window Tue 29 Dec 18:00 Cairo]
+   [DONE as vital 26 Dec, Ninja 1.1.2 (2007) published to the in-app update]

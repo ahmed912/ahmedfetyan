@@ -27,6 +27,7 @@ class _GymScreenState extends State<GymScreen> {
   GymProgram? _p;
   int? _picked;
   bool _rules = false;
+  bool _allLog = false;
   bool? _wake;
 
   @override
@@ -77,7 +78,7 @@ class _GymScreenState extends State<GymScreen> {
 
   bool _restDay(Docs gym, GymProgram p, String today) {
     final c = cycleState(gym, p, today);
-    return (c.last == 1 || c.last == 3) && c.done[c.last];
+    return (c.last == 1 || c.last == 4) && c.done[c.last];
   }
 
   void _goto(int pos) => setState(() => _picked = pos.clamp(0, 4));
@@ -123,7 +124,7 @@ class _GymScreenState extends State<GymScreen> {
     } else if (past) {
       note = 'اتعمل ${weekdayNames[parseIso(rec.date).weekday - 1]}';
     } else if (len > 0 && ticked.length >= len) {
-      note = 'اليوم خلص';
+      note = 'اليوم خلص · امشي ٣٠ دقيقة';
     }
 
     return Directionality(
@@ -151,7 +152,7 @@ class _GymScreenState extends State<GymScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Center(
-                child: Text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · راحة',
+                child: Text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · اليوم ٥ · راحة',
                     key: const Key('cycle-line'),
                     textAlign: TextAlign.center,
                     style: bodyStyle(size: 12, color: C.muted)),
@@ -247,6 +248,7 @@ class _GymScreenState extends State<GymScreen> {
                 ),
               ]),
             ),
+            ..._logView(p, gym, today),
             InkWell(
               onTap: () => setState(() => _rules = !_rules),
               child: Container(
@@ -273,6 +275,66 @@ class _GymScreenState extends State<GymScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _logView(GymProgram p, Docs gym, String today) {
+    final log = gymLog(gym, p);
+    final shown = _allLog ? log : log.take(5).toList();
+    return [
+      const SizedBox(height: 6),
+      Glass(
+        key: const Key('gym-log'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(
+                  child: Text('سجل الجيم',
+                      style: bodyStyle(size: 15, w: FontWeight.w600))),
+              Text('الأسبوع ده ${visitsThisWeek(log, today)} من $cycleLen',
+                  key: const Key('log-week'),
+                  style: bodyStyle(size: 13, color: C.accent)),
+            ]),
+            const SizedBox(height: 6),
+            if (log.isEmpty)
+              Text('لسه مفيش زيارات', style: bodyStyle(size: 13, color: C.muted)),
+            for (final v in shown)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  SizedBox(
+                    width: 120,
+                    child: Text(
+                        '${weekdayNames[parseIso(v.date).weekday - 1]} ${parseIso(v.date).day}/${parseIso(v.date).month}',
+                        style: bodyStyle(size: 13)),
+                  ),
+                  Expanded(
+                      child: Text(v.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: bodyStyle(size: 13, color: C.muted))),
+                  Text(v.planned > 0 ? '${v.sets} من ${v.planned}' : '${v.sets}',
+                      style: bodyStyle(
+                          size: 13,
+                          color: v.planned > 0 && v.sets >= v.planned ? C.good : C.muted)),
+                ]),
+              ),
+            if (log.length > 5)
+              InkWell(
+                key: const Key('log-all'),
+                onTap: () => setState(() => _allLog = !_allLog),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(_allLog ? 'أقل' : 'كل الزيارات (${log.length})',
+                      style: bodyStyle(size: 13, color: C.accent)),
+                ),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 6),
+    ];
   }
 
   Widget _pill(String t, VoidCallback f, {Key? key}) => InkWell(

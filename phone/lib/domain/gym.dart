@@ -14,7 +14,7 @@ class GymProgram {
     final gy = [
       for (final g in j['GYM'] as List) (g as Map).cast<String, dynamic>()
     ];
-    for (var n = 0; n < 4; n++) {
+    for (var n = 0; n < cycleLen; n++) {
       if (7 + n < gy.length) gy[7 + n]['t'] = 'اليوم ${n + 1}';
     }
     return GymProgram(
@@ -36,6 +36,9 @@ class GymProgram {
 typedef Docs = Map<String, Map<String, dynamic>>;
 
 const gymIdx = [7, 8, 9, 10, 11];
+
+/// Days in the cycle: D1, D2, rest, D3, D4, D5, rest.
+const cycleLen = 5;
 const weekdayNames = [
   'الاثنين',
   'الثلاثاء',
@@ -147,22 +150,22 @@ int cycleFrom(Docs gym) {
   return c == null ? 0 : _int(c['from']);
 }
 
-/// Day 1..4 cycle state as of [d]. Same walk as the web (module66.js).
+/// Day 1..5 cycle state as of [d]. Same walk as the web (module66.js).
 CycleState cycleState(Docs gym, GymProgram p, String d) {
   final from = cycleFrom(gym);
   final ss = sessions(gym, p)
       .where((s) =>
-          s.date.compareTo(d) <= 0 && s.start >= from && posOf(s.day) >= 0 && posOf(s.day) < 4)
+          s.date.compareTo(d) <= 0 && s.start >= from && posOf(s.day) >= 0 && posOf(s.day) < cycleLen)
       .toList()
       .reversed; // oldest first
-  var recs = List<GymSession?>.filled(4, null);
-  var done = List<bool>.filled(4, false);
+  var recs = List<GymSession?>.filled(cycleLen, null);
+  var done = List<bool>.filled(cycleLen, false);
   var last = -1;
   for (final s in ss) {
     final pos = posOf(s.day);
     if (done.every((x) => x)) {
-      recs = List<GymSession?>.filled(4, null);
-      done = List<bool>.filled(4, false);
+      recs = List<GymSession?>.filled(cycleLen, null);
+      done = List<bool>.filled(cycleLen, false);
     }
     recs[pos] = s;
     done[pos] = !s.ticks || s.sets >= s.planned;
@@ -171,9 +174,9 @@ CycleState cycleState(Docs gym, GymProgram p, String d) {
   return CycleState(recs, done, last);
 }
 
-/// Session for [pos] in the current cycle (pos 4 extra day: this week).
+/// Session for [pos] in the current cycle.
 GymSession? weekRec(Docs gym, GymProgram p, String d, int pos) {
-  if (pos < 4) return cycleState(gym, p, d).recs[pos];
+  if (pos < cycleLen) return cycleState(gym, p, d).recs[pos];
   final ws = weekStart(d);
   final we = addDays(ws, 6);
   for (final s in sessions(gym, p).reversed) {
@@ -202,8 +205,8 @@ int nextPos(Docs gym, GymProgram p, String d) {
   }
   final c = cycleState(gym, p, d);
   if (c.last < 0 || c.done.every((e) => e)) return 0;
-  for (var k = 1; k <= 4; k++) {
-    final q = (c.last + k) % 4;
+  for (var k = 1; k <= cycleLen; k++) {
+    final q = (c.last + k) % cycleLen;
     if (!c.done[q]) return q;
   }
   return 0;
@@ -371,3 +374,32 @@ String gymImgUrl(String en) =>
     'https://www.google.com/search?tbm=isch&q=${Uri.encodeComponent('$en exercise')}';
 String gymVidUrl(String en) =>
     'https://www.youtube.com/results?search_query=${Uri.encodeComponent('$en exercise proper form')}';
+
+
+/// One line per gym visit, newest first (one per date).
+class GymVisitLine {
+  final String date;
+  final String title;
+  final int sets;
+  final int planned;
+  GymVisitLine(this.date, this.title, this.sets, this.planned);
+}
+
+List<GymVisitLine> gymLog(Docs gym, GymProgram p) {
+  final seen = <String>{};
+  final out = <GymVisitLine>[];
+  for (final s in sessions(gym, p)) {
+    if (s.sets <= 0 && s.ticks) continue;
+    if (!seen.add(s.date)) continue;
+    out.add(GymVisitLine(s.date, s.title, s.sets, s.planned));
+  }
+  out.sort((a, b) => b.date.compareTo(a.date));
+  return out;
+}
+
+/// Visits in the week of [d] (Saturday to Friday).
+int visitsThisWeek(List<GymVisitLine> log, String d) {
+  final ws = weekStart(d);
+  final we = addDays(ws, 6);
+  return log.where((v) => v.date.compareTo(ws) >= 0 && v.date.compareTo(we) <= 0).length;
+}
