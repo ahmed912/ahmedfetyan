@@ -87,3 +87,8 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
 - "All words" review screen by week (flip and swipe, does not touch the schedule). Old weeks cached forever so reviews never drop.
 - Daily shadowing card (verified YouTube link + Done).
 - Week 1 rewritten: theme "First call with a new Gulf client", each day 4 conversation phrases + 3 business words + 1 idiom, B2 to C1.
+
+## 39. GYM 5/4-DAY TOGGLE [DONE 27 Dec, Ninja 1.2.2 (2010)]
+- One toggle under the cycle line. 4-day mode: D1 = Bench, Lat Pulldown, Lateral Raise, Rope Pushdown, Farmer's Walk (GYM[12]); D2 legs A; D3 = Incline DB, Pull-Up, T-Bar, Biceps, Dead Hang (GYM[13]); D4 legs B; then a long walk. Max 5 per day kept.
+- Stored in gym prefs 'days' (4 or 5). History counts in both modes. Web board module66.js not changed.
+- English empty state now says when the first cards come.

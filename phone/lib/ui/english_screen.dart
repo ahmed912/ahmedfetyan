@@ -517,10 +517,20 @@ class _EnglishState extends State<EnglishScreen> {
     ]);
   }
 
+  /// When nothing is due yet, say when the first cards come.
+  String _nextStart() {
+    final up = [for (final w in _weeks ?? <EngWeek>[]) if (w.week.compareTo(_today) > 0) w.week]..sort();
+    if (up.isEmpty) return 'No cards today';
+    final d = up.first;
+    if (d == addDays(_today, 1)) return 'Your first cards come tomorrow';
+    final p = parseIso(d);
+    return 'Your next cards start ${p.day}/${p.month}';
+  }
+
   Widget _doneCard(bool done) => Glass(
         key: const Key('eng-done'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(done ? 'Cards done for today' : 'No cards today',
+          Text(done ? 'Cards done for today' : _nextStart(),
               style: bodyStyle(size: 17, w: FontWeight.w600, color: done ? C.good : C.ink)),
           const SizedBox(height: 4),
           Text('Shadow the clip, then record your day below.',

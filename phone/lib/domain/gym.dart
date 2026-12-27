@@ -17,6 +17,10 @@ class GymProgram {
     for (var n = 0; n < cycleLen; n++) {
       if (7 + n < gy.length) gy[7 + n]['t'] = 'اليوم ${n + 1}';
     }
+    if (gy.length > 13) {
+      gy[12]['t'] = 'اليوم 1';
+      gy[13]['t'] = 'اليوم 3';
+    }
     return GymProgram(
       gy,
       (j['MUSC'] as Map).cast<String, dynamic>(),
@@ -49,7 +53,26 @@ const weekdayNames = [
   'الأحد'
 ];
 
-int posOf(int idx) => gymIdx.indexOf(idx);
+/// 4-day weeks (travel): upper days absorb shoulders and arms.
+const gymIdx4 = [12, 8, 13, 10];
+
+bool fourDays(Docs gym) => _int(prefsOf(gym)['days'], 5) == 4;
+List<int> idxFor(Docs gym) => fourDays(gym) ? gymIdx4 : gymIdx;
+int lenFor(Docs gym) => idxFor(gym).length;
+
+/// Turn 4-day mode on or off. Logged sessions are kept as they are.
+Future<void> setFourDays(Docs gym, bool on, WriteFn write) =>
+    write('gym', 'prefs', {...prefsOf(gym), 'days': on ? 4 : 5});
+
+/// Position of a logged day in the 5-day cycle. The 4-day upper days
+/// count as Day 1 and Day 3 so history works in both modes.
+int posOf(int idx) => switch (idx) { 12 => 0, 13 => 2, _ => gymIdx.indexOf(idx) };
+
+/// Position in the active mode (-1 when that day is not in it).
+int posIn(Docs gym, int idx) {
+  final q = posOf(idx);
+  return q < lenFor(gym) ? q : -1;
+}
 
 int _int(dynamic v, [int d = 0]) => v is num ? v.toInt() : d;
 
@@ -155,17 +178,18 @@ CycleState cycleState(Docs gym, GymProgram p, String d) {
   final from = cycleFrom(gym);
   final ss = sessions(gym, p)
       .where((s) =>
-          s.date.compareTo(d) <= 0 && s.start >= from && posOf(s.day) >= 0 && posOf(s.day) < cycleLen)
+          s.date.compareTo(d) <= 0 && s.start >= from && posIn(gym, s.day) >= 0)
       .toList()
       .reversed; // oldest first
-  var recs = List<GymSession?>.filled(cycleLen, null);
-  var done = List<bool>.filled(cycleLen, false);
+  final n = lenFor(gym);
+  var recs = List<GymSession?>.filled(n, null);
+  var done = List<bool>.filled(n, false);
   var last = -1;
   for (final s in ss) {
     final pos = posOf(s.day);
     if (done.every((x) => x)) {
-      recs = List<GymSession?>.filled(cycleLen, null);
-      done = List<bool>.filled(cycleLen, false);
+      recs = List<GymSession?>.filled(n, null);
+      done = List<bool>.filled(n, false);
     }
     recs[pos] = s;
     done[pos] = !s.ticks || s.sets >= s.planned;
@@ -176,7 +200,7 @@ CycleState cycleState(Docs gym, GymProgram p, String d) {
 
 /// Session for [pos] in the current cycle.
 GymSession? weekRec(Docs gym, GymProgram p, String d, int pos) {
-  if (pos < cycleLen) return cycleState(gym, p, d).recs[pos];
+  if (pos < lenFor(gym)) return cycleState(gym, p, d).recs[pos];
   final ws = weekStart(d);
   final we = addDays(ws, 6);
   for (final s in sessions(gym, p).reversed) {
@@ -196,17 +220,18 @@ String stateOf(GymSession? rec) {
 }
 
 List<String> week(Docs gym, GymProgram p, String d) =>
-    [for (var i = 0; i < 5; i++) stateOf(weekRec(gym, p, d, i))];
+    [for (var i = 0; i < lenFor(gym); i++) stateOf(weekRec(gym, p, d, i))];
 
 int nextPos(Docs gym, GymProgram p, String d) {
   final x = tickDoc(gym, d);
-  if (nTicks(x) > 0 && posOf(_int(x!['day'], -1)) >= 0) {
-    return posOf(_int(x['day']));
+  if (nTicks(x) > 0 && posIn(gym, _int(x!['day'], -1)) >= 0) {
+    return posIn(gym, _int(x['day']));
   }
   final c = cycleState(gym, p, d);
   if (c.last < 0 || c.done.every((e) => e)) return 0;
-  for (var k = 1; k <= cycleLen; k++) {
-    final q = (c.last + k) % cycleLen;
+  final n = lenFor(gym);
+  for (var k = 1; k <= n; k++) {
+    final q = (c.last + k) % n;
     if (!c.done[q]) return q;
   }
   return 0;
@@ -255,7 +280,7 @@ Future<Map<String, dynamic>?> tick(
   void Function(String)? say,
   bool haptic = true,
 }) async {
-  final idx = gymIdx[pos];
+  final idx = idxFor(gym)[pos];
   final today = iso(now);
   final cur = tickDoc(gym, today);
   final before = nTicks(cur);

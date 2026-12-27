@@ -26,7 +26,9 @@ void main() {
     expect(posOf(7), 0);
     expect(posOf(11), 4);
     expect(posOf(2), -1);
-    expect(p.gym.length, 12);
+    expect(p.gym.length, 14);
+    expect(posOf(12), 0);
+    expect(posOf(13), 2);
   });
 
   test('names', () {
@@ -221,5 +223,31 @@ void main() {
     expect([for (final v in log) v.date], ['2026-12-20', '2026-12-19', '2026-12-10']);
     expect(log[1].sets, 3);
     expect(visitsThisWeek(log, '2026-12-22'), 2);
+  });
+
+  test('4-day mode: merged upper days, cap 5, cycle of 4', () {
+    for (final i in gymIdx4) {
+      expect(p.slots(i), lessThanOrEqualTo(5), reason: p.f(i));
+    }
+    final ms = [for (final i in gymIdx4) for (final s in p.sl(i)!) (s as Map)['ex'][0]['en']];
+    for (final must in ['Dumbbell Lateral Raise', 'Rope Triceps Pushdown', 'Machine Biceps Curl', "Farmer's Walk", 'Dead Hang']) {
+      expect(ms.contains(must), true, reason: must);
+    }
+    expect([for (final i in gymIdx4) p.t(i)], ['اليوم 1', 'اليوم 2', 'اليوم 3', 'اليوم 4']);
+    final Docs g = {
+      'prefs': {'days': 4},
+      for (var i = 0; i < 4; i++)
+        'x_2026-12-${10 + i}': {...xdoc('2026-12-${10 + i}', gymIdx4[i], p.slots(gymIdx4[i])), 'at': 1000 + i}
+    };
+    expect(lenFor(g), 4);
+    expect(week(g, p, '2026-12-14'), List.filled(4, 'done'));
+    expect(nextPos(g, p, '2026-12-14'), 0);
+    // a 5-day Day 1 logged earlier still counts as Day 1 in 4-day mode
+    final Docs h = {'prefs': {'days': 4}, 'x_2026-12-10': {...xdoc('2026-12-10', 7, p.slots(7)), 'at': 1}};
+    expect(nextPos(h, p, '2026-12-11'), 1);
+    // and back to 5 days, Day 5 is reachable again
+    final Docs k = {'prefs': {'days': 5}, ...g}..['prefs'] = {'days': 5};
+    expect(lenFor(k), 5);
+    expect(nextPos(k, p, '2026-12-14'), 4);
   });
 }

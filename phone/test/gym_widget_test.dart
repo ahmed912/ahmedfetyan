@@ -73,5 +73,18 @@ void main() {
     await t.pump();
     expect(find.text('كتف وذراع وبطن'), findsOneWidget);
     expect(find.text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · اليوم ٥ · راحة'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('days-toggle')));
+    await settle(t);
+    await t.pumpAndSettle();
+    expect(s.get('gym', 'prefs')!['days'], 4);
+    expect(find.byKey(const Key('strip-4')), findsNothing);
+    expect(find.text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · مشي طويل'), findsOneWidget);
+    expect(find.text('أسبوع ٤ أيام · رجوع لـ ٥'), findsOneWidget);
+    await t.tap(find.byKey(const Key('days-toggle')));
+    await settle(t);
+    await t.pumpAndSettle();
+    expect(s.get('gym', 'prefs')!['days'], 5);
+    expect(find.byKey(const Key('strip-4')), findsOneWidget);
   });
 }

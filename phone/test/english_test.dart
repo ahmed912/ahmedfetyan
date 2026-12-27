@@ -245,4 +245,24 @@ void main() {
     expect(q.review.any((c) => c.id == wk.cards.first.id), true);
     expect(learned([wk, w2], eng).keys, ['2026-12-28']);
   });
+
+  testWidgets('Sunday before week 1 says cards come tomorrow', (t) async {
+    late Store s;
+    await t.runAsync(() async {
+      final db = await openPhoneDb(path: inMemoryDatabasePath, factory: databaseFactoryFfi);
+      s = Store(db, uid: () => 'u');
+      await s.load();
+    });
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+          body: EnglishScreen(s,
+              clock: () => DateTime(2026, 12, 27, 21), speaker: FakeSpeaker(), voice: FakeVoice(),
+              weeks: (_) async => [wk])),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('Your first cards come tomorrow'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
 }

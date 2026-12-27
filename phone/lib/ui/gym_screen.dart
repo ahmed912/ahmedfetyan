@@ -78,10 +78,11 @@ class _GymScreenState extends State<GymScreen> {
 
   bool _restDay(Docs gym, GymProgram p, String today) {
     final c = cycleState(gym, p, today);
-    return (c.last == 1 || c.last == 4) && c.done[c.last];
+    final second = fourDays(gym) ? 3 : 4;
+    return (c.last == 1 || c.last == second) && c.done[c.last];
   }
 
-  void _goto(int pos) => setState(() => _picked = pos.clamp(0, 4));
+  void _goto(int pos) => setState(() => _picked = pos.clamp(0, lenFor(_gym) - 1));
 
   @override
   Widget build(BuildContext context) {
@@ -91,8 +92,9 @@ class _GymScreenState extends State<GymScreen> {
     final today = iso(now);
     final gym = _gym;
     final auto = nextPos(gym, p, today);
-    final pos = _picked ?? auto;
-    final idx = gymIdx[pos];
+    final four = fourDays(gym);
+    final pos = (_picked ?? auto).clamp(0, lenFor(gym) - 1);
+    final idx = idxFor(gym)[pos];
     final len = p.slots(idx);
     final cur = tickDoc(gym, today);
     final curN = nTicks(cur);
@@ -146,16 +148,35 @@ class _GymScreenState extends State<GymScreen> {
                     style: bodyStyle(size: 13, color: C.muted)),
               ),
             Row(children: [
-              for (var i = 0; i < 5; i++)
+              for (var i = 0; i < week0.length; i++)
                 Expanded(child: _stripBtn(p, i, pos, week0[i])),
             ]),
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Center(
-                child: Text('اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · اليوم ٥ · راحة',
+                child: Text(
+                    four
+                        ? 'اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · مشي طويل'
+                        : 'اليوم ١ · اليوم ٢ · راحة · اليوم ٣ · اليوم ٤ · اليوم ٥ · راحة',
                     key: const Key('cycle-line'),
                     textAlign: TextAlign.center,
                     style: bodyStyle(size: 12, color: C.muted)),
+              ),
+            ),
+            Center(
+              child: InkWell(
+                key: const Key('days-toggle'),
+                onTap: () => setState(() {
+                  _picked = null;
+                  setFourDays(gym, !four, _write);
+                }),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(four ? 'أسبوع ٤ أيام · رجوع لـ ٥' : 'أسبوع سفر؟ خليه ٤ أيام',
+                      style: bodyStyle(size: 13, color: C.accent)),
+                ),
               ),
             ),
             Padding(
@@ -223,7 +244,9 @@ class _GymScreenState extends State<GymScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('راحة: مشي ٣٠ لـ ٤٥ دقيقة',
+                      Text(four && cycleState(gym, p, today).last == 3
+                              ? 'مشي طويل: ٤٥ لـ ٦٠ دقيقة'
+                              : 'راحة: مشي ٣٠ لـ ٤٥ دقيقة',
                           style: bodyStyle(size: 15, w: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Text('النهارده: من غير بطاطا بعد الجيم، والبيض زي ما هو',
@@ -291,7 +314,7 @@ class _GymScreenState extends State<GymScreen> {
               Expanded(
                   child: Text('سجل الجيم',
                       style: bodyStyle(size: 15, w: FontWeight.w600))),
-              Text('الأسبوع ده ${visitsThisWeek(log, today)} من $cycleLen',
+              Text('الأسبوع ده ${visitsThisWeek(log, today)} من ${lenFor(gym)}',
                   key: const Key('log-week'),
                   style: bodyStyle(size: 13, color: C.accent)),
             ]),
@@ -372,7 +395,7 @@ class _GymScreenState extends State<GymScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: on ? C.accent : border, width: 1.5),
           ),
-          child: Text(p.t(gymIdx[i]),
+          child: Text(p.t(idxFor(_gym)[i]),
               maxLines: 1,
               style: bodyStyle(
                   size: 13,
