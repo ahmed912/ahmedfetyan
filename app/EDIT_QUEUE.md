@@ -74,3 +74,9 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
    - D5 Shoulders, arms, core: DB lateral 12-15, biceps machine 10-12, rope pushdown 12-15, wrist curl 15-20, cable crunch 12-15.
    - Gym log in the Gym tab: one line per visit (date and weekday, day name, sets), this week's visits of 5 on top. Old sessions stay; no data change.
    [DONE as vital 26 Dec, Ninja 1.1.2 (2007) published to the in-app update]
+
+## 37. NINJA ENGLISH TAB [DONE as vital 27 Dec, Ninja 1.2.0 (2008)]
+- 4th tab "English": 7 words + 1 idiom a day as flip cards, Again / Got it, Leitner 1-3-7-14-30 days, reviews capped at 15.
+- Hold-to-record voice recap (max 5:00). Audio stays on the phone only; card progress, streak and story sync (col 'eng').
+- Friday story box with the week's 49 words as chips.
+- Week 1 (Mon 28 Dec) bundled in phone/assets/english/. Next weeks: insert a row in Supabase table eng_week (week = Monday date, data = same JSON shape). The app picks it up on open, no update needed.

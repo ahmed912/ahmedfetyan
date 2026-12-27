@@ -1,0 +1,523 @@
+{
+ "week": "2026-12-28",
+ "days": [
+  {
+   "words": [
+    {
+     "w": "concise",
+     "pos": "adjective",
+     "def": "Saying a lot in few words.",
+     "ex": "Keep each slide concise: one idea, one line.",
+     "syn": "brief",
+     "use": "a concise summary",
+     "pic": "✂️"
+    },
+    {
+     "w": "compelling",
+     "pos": "adjective",
+     "def": "So strong or interesting that people pay attention.",
+     "ex": "She told a compelling story about the brand.",
+     "syn": "convincing",
+     "use": "a compelling reason",
+     "pic": "🧲"
+    },
+    {
+     "w": "clarify",
+     "pos": "verb",
+     "def": "To make something easier to understand.",
+     "ex": "Can you clarify what the client means by 'modern'?",
+     "syn": "explain",
+     "use": "clarify the brief",
+     "pic": "🔍"
+    },
+    {
+     "w": "emphasize",
+     "pos": "verb",
+     "def": "To show that something is especially important.",
+     "ex": "Use color to emphasize the key number.",
+     "syn": "stress",
+     "use": "emphasize the point",
+     "pic": "❗"
+    },
+    {
+     "w": "outline",
+     "pos": "noun / verb",
+     "def": "The main points of something, without details.",
+     "ex": "Send me an outline before you design the deck.",
+     "syn": "summary",
+     "use": "a rough outline",
+     "pic": "📝"
+    },
+    {
+     "w": "insight",
+     "pos": "noun",
+     "def": "A clear, deep understanding of something.",
+     "ex": "The data gave us a new insight into our users.",
+     "syn": "understanding",
+     "use": "gain insight into",
+     "pic": "💡"
+    },
+    {
+     "w": "narrative",
+     "pos": "noun",
+     "def": "A story, or the way a story is told.",
+     "ex": "The deck needs one clear narrative from start to end.",
+     "syn": "story",
+     "use": "build a narrative",
+     "pic": "📖"
+    }
+   ],
+   "idiom": {
+    "w": "get to the point",
+    "def": "To talk about the most important thing directly.",
+    "ex": "Let's get to the point: what does the client need by Friday?",
+    "use": "in meetings and emails",
+    "pic": "🎯"
+   }
+  },
+  {
+   "words": [
+    {
+     "w": "persuade",
+     "pos": "verb",
+     "def": "To make someone agree or do something by giving reasons.",
+     "ex": "The numbers persuaded the board to approve the budget.",
+     "syn": "convince",
+     "use": "persuade someone to",
+     "pic": "🤝"
+    },
+    {
+     "w": "highlight",
+     "pos": "verb",
+     "def": "To make something stand out so people notice it.",
+     "ex": "Highlight the three main benefits on one slide.",
+     "syn": "spotlight",
+     "use": "highlight the key points",
+     "pic": "🖍️"
+    },
+    {
+     "w": "align",
+     "pos": "verb",
+     "def": "To agree, or to put things in the same direction.",
+     "ex": "Let's align on the goal before we start designing.",
+     "syn": "agree",
+     "use": "align with the brand",
+     "pic": "📏"
+    },
+    {
+     "w": "convey",
+     "pos": "verb",
+     "def": "To communicate an idea or feeling.",
+     "ex": "The photo conveys calm and trust.",
+     "syn": "communicate",
+     "use": "convey a message",
+     "pic": "📨"
+    },
+    {
+     "w": "engage",
+     "pos": "verb",
+     "def": "To catch and hold someone's interest.",
+     "ex": "Open with a question to engage the audience.",
+     "syn": "involve",
+     "use": "engage the audience",
+     "pic": "👀"
+    },
+    {
+     "w": "tailor",
+     "pos": "verb",
+     "def": "To make something fit a specific person or need.",
+     "ex": "We tailored the pitch for each investor.",
+     "syn": "customize",
+     "use": "tailor something to",
+     "pic": "🧵"
+    },
+    {
+     "w": "refine",
+     "pos": "verb",
+     "def": "To improve something with small changes.",
+     "ex": "Refine the layout until every slide feels balanced.",
+     "syn": "polish",
+     "use": "refine the design",
+     "pic": "💎"
+    }
+   ],
+   "idiom": {
+    "w": "on the same page",
+    "def": "Agreeing and understanding things the same way.",
+    "ex": "Before we design, let's make sure we're on the same page.",
+    "use": "with clients and teams",
+    "pic": "📄"
+   }
+  },
+  {
+   "words": [
+    {
+     "w": "coherent",
+     "pos": "adjective",
+     "def": "Clear and logical, with parts that fit together.",
+     "ex": "The story must be coherent from the first slide to the last.",
+     "syn": "logical",
+     "use": "a coherent message",
+     "pic": "🧩"
+    },
+    {
+     "w": "vivid",
+     "pos": "adjective",
+     "def": "Very clear, bright and full of detail.",
+     "ex": "Use vivid images instead of long text.",
+     "syn": "bright",
+     "use": "a vivid example",
+     "pic": "🌈"
+    },
+    {
+     "w": "contrast",
+     "pos": "noun",
+     "def": "A clear difference between two things.",
+     "ex": "Strong contrast makes the title easy to read.",
+     "syn": "difference",
+     "use": "high contrast",
+     "pic": "⚫"
+    },
+    {
+     "w": "hierarchy",
+     "pos": "noun",
+     "def": "An order from most important to least important.",
+     "ex": "Size and weight create visual hierarchy.",
+     "syn": "order",
+     "use": "visual hierarchy",
+     "pic": "📶"
+    },
+    {
+     "w": "cohesive",
+     "pos": "adjective",
+     "def": "United, with every part working together.",
+     "ex": "The deck feels cohesive because every slide uses one grid.",
+     "syn": "unified",
+     "use": "a cohesive look",
+     "pic": "🔗"
+    },
+    {
+     "w": "subtle",
+     "pos": "adjective",
+     "def": "Small and not obvious, but noticeable.",
+     "ex": "A subtle shadow adds depth without noise.",
+     "syn": "delicate",
+     "use": "a subtle change",
+     "pic": "🌫️"
+    },
+    {
+     "w": "striking",
+     "pos": "adjective",
+     "def": "Very noticeable and attractive.",
+     "ex": "The cover has a striking photo of the city.",
+     "syn": "eye-catching",
+     "use": "a striking image",
+     "pic": "⚡"
+    }
+   ],
+   "idiom": {
+    "w": "less is more",
+    "def": "A simple design or message often works better.",
+    "ex": "Remove three bullets: less is more.",
+    "use": "in design reviews",
+    "pic": "🍃"
+   }
+  },
+  {
+   "words": [
+    {
+     "w": "leverage",
+     "pos": "verb",
+     "def": "To use something you have to get a bigger result.",
+     "ex": "Leverage your portfolio to win bigger clients.",
+     "syn": "use",
+     "use": "leverage experience",
+     "pic": "🏗️"
+    },
+    {
+     "w": "prioritize",
+     "pos": "verb",
+     "def": "To decide what is most important and do it first.",
+     "ex": "Prioritize the client deck over internal slides.",
+     "syn": "rank",
+     "use": "prioritize tasks",
+     "pic": "🥇"
+    },
+    {
+     "w": "iterate",
+     "pos": "verb",
+     "def": "To repeat a process, improving it each time.",
+     "ex": "We iterate on the layout after each round of feedback.",
+     "syn": "repeat and improve",
+     "use": "iterate on a design",
+     "pic": "🔁"
+    },
+    {
+     "w": "feasible",
+     "pos": "adjective",
+     "def": "Possible and practical to do.",
+     "ex": "Is a full rebrand feasible in two weeks?",
+     "syn": "doable",
+     "use": "a feasible plan",
+     "pic": "✅"
+    },
+    {
+     "w": "scope",
+     "pos": "noun",
+     "def": "The limits of what a project includes.",
+     "ex": "Animations are outside the scope of this project.",
+     "syn": "range",
+     "use": "project scope",
+     "pic": "🔭"
+    },
+    {
+     "w": "milestone",
+     "pos": "noun",
+     "def": "An important stage in a project.",
+     "ex": "The first milestone is the approved storyline.",
+     "syn": "checkpoint",
+     "use": "reach a milestone",
+     "pic": "🚩"
+    },
+    {
+     "w": "stakeholder",
+     "pos": "noun",
+     "def": "A person who cares about or is affected by a project.",
+     "ex": "Share the draft with every stakeholder on Monday.",
+     "syn": "decision maker",
+     "use": "key stakeholders",
+     "pic": "👥"
+    }
+   ],
+   "idiom": {
+    "w": "back to the drawing board",
+    "def": "To start again after an idea fails.",
+    "ex": "The client hated the concept, so it's back to the drawing board.",
+    "use": "after rejected ideas",
+    "pic": "✏️"
+   }
+  },
+  {
+   "words": [
+    {
+     "w": "rapport",
+     "pos": "noun",
+     "def": "A good, friendly relationship with understanding.",
+     "ex": "A short personal chat builds rapport with new clients.",
+     "syn": "connection",
+     "use": "build rapport",
+     "pic": "🙂"
+    },
+    {
+     "w": "credible",
+     "pos": "adjective",
+     "def": "Easy to believe and trust.",
+     "ex": "Real numbers make your case study credible.",
+     "syn": "believable",
+     "use": "a credible source",
+     "pic": "🛡️"
+    },
+    {
+     "w": "candid",
+     "pos": "adjective",
+     "def": "Honest and direct.",
+     "ex": "Thanks for the candid feedback on the draft.",
+     "syn": "frank",
+     "use": "candid feedback",
+     "pic": "🗣️"
+    },
+    {
+     "w": "negotiate",
+     "pos": "verb",
+     "def": "To discuss to reach an agreement.",
+     "ex": "We negotiated a longer deadline for the second deck.",
+     "syn": "bargain",
+     "use": "negotiate a deal",
+     "pic": "⚖️"
+    },
+    {
+     "w": "propose",
+     "pos": "verb",
+     "def": "To suggest an idea or plan.",
+     "ex": "I propose we cut the deck to ten slides.",
+     "syn": "suggest",
+     "use": "propose a solution",
+     "pic": "🙋"
+    },
+    {
+     "w": "retain",
+     "pos": "verb",
+     "def": "To keep something or someone.",
+     "ex": "Good service helps you retain clients.",
+     "syn": "keep",
+     "use": "retain clients",
+     "pic": "🔒"
+    },
+    {
+     "w": "follow-up",
+     "pos": "noun",
+     "def": "A message or action that continues something earlier.",
+     "ex": "Send a short follow-up after every client call.",
+     "syn": "check-in",
+     "use": "a quick follow-up",
+     "pic": "📩"
+    }
+   ],
+   "idiom": {
+    "w": "the ball is in your court",
+    "def": "It is now your turn to act or decide.",
+    "ex": "I sent the proposal; the ball is in their court.",
+    "use": "after sending offers",
+    "pic": "🎾"
+   }
+  },
+  {
+   "words": [
+    {
+     "w": "ambiguous",
+     "pos": "adjective",
+     "def": "Having more than one meaning, so it is unclear.",
+     "ex": "The brief is ambiguous; let's ask what 'premium' means.",
+     "syn": "unclear",
+     "use": "an ambiguous request",
+     "pic": "❓"
+    },
+    {
+     "w": "streamline",
+     "pos": "verb",
+     "def": "To make a process simpler and faster.",
+     "ex": "Templates streamline how we build decks.",
+     "syn": "simplify",
+     "use": "streamline the process",
+     "pic": "🌊"
+    },
+    {
+     "w": "intuitive",
+     "pos": "adjective",
+     "def": "Easy to understand without learning.",
+     "ex": "The dashboard is intuitive: no training needed.",
+     "syn": "easy to use",
+     "use": "an intuitive layout",
+     "pic": "👆"
+    },
+    {
+     "w": "distill",
+     "pos": "verb",
+     "def": "To take only the most important part.",
+     "ex": "Distill the report into three key messages.",
+     "syn": "condense",
+     "use": "distill ideas into",
+     "pic": "⚗️"
+    },
+    {
+     "w": "consistent",
+     "pos": "adjective",
+     "def": "Always the same in style or quality.",
+     "ex": "Keep fonts consistent across all slides.",
+     "syn": "uniform",
+     "use": "consistent style",
+     "pic": "📐"
+    },
+    {
+     "w": "nuance",
+     "pos": "noun",
+     "def": "A small, important difference in meaning or feeling.",
+     "ex": "Good translation keeps the nuance of the message.",
+     "syn": "subtlety",
+     "use": "the nuances of",
+     "pic": "🎚️"
+    },
+    {
+     "w": "resonate",
+     "pos": "verb",
+     "def": "To feel true or meaningful to someone.",
+     "ex": "The story resonated with the audience.",
+     "syn": "connect",
+     "use": "resonate with",
+     "pic": "🔔"
+    }
+   ],
+   "idiom": {
+    "w": "think outside the box",
+    "def": "To think in a new, creative way.",
+    "ex": "For this pitch, think outside the box: no bullet points.",
+    "use": "in creative work",
+    "pic": "📦"
+   }
+  },
+  {
+   "words": [
+    {
+     "w": "momentum",
+     "pos": "noun",
+     "def": "Energy that keeps something moving forward.",
+     "ex": "Post weekly to keep momentum on LinkedIn.",
+     "syn": "drive",
+     "use": "build momentum",
+     "pic": "🚀"
+    },
+    {
+     "w": "versatile",
+     "pos": "adjective",
+     "def": "Able to do many different things well.",
+     "ex": "A versatile designer can handle decks and branding.",
+     "syn": "flexible",
+     "use": "a versatile skill",
+     "pic": "🔧"
+    },
+    {
+     "w": "meticulous",
+     "pos": "adjective",
+     "def": "Very careful about every detail.",
+     "ex": "She is meticulous about alignment and spacing.",
+     "syn": "thorough",
+     "use": "meticulous attention",
+     "pic": "🔬"
+    },
+    {
+     "w": "tangible",
+     "pos": "adjective",
+     "def": "Real and clear, that you can see or measure.",
+     "ex": "Show tangible results: sales went up 20%.",
+     "syn": "concrete",
+     "use": "tangible results",
+     "pic": "📦"
+    },
+    {
+     "w": "showcase",
+     "pos": "verb",
+     "def": "To show something in a way that attracts attention.",
+     "ex": "Use your best three projects to showcase your style.",
+     "syn": "display",
+     "use": "showcase your work",
+     "pic": "🖼️"
+    },
+    {
+     "w": "elevate",
+     "pos": "verb",
+     "def": "To raise to a higher level of quality.",
+     "ex": "Good typography can elevate a simple deck.",
+     "syn": "raise",
+     "use": "elevate the brand",
+     "pic": "⬆️"
+    },
+    {
+     "w": "impact",
+     "pos": "noun",
+     "def": "A strong effect on something.",
+     "ex": "Measure the impact of the new design on sales.",
+     "syn": "effect",
+     "use": "have an impact on",
+     "pic": "💥"
+    }
+   ],
+   "idiom": {
+    "w": "go the extra mile",
+    "def": "To do more than people expect.",
+    "ex": "She went the extra mile and added speaker notes for free.",
+    "use": "with clients",
+    "pic": "🏃"
+   }
+  }
+ ]
+}

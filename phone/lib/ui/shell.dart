@@ -4,13 +4,14 @@ import 'update_pill.dart';
 import '../data/store.dart';
 import 'capture_bar.dart';
 import 'diet_screen.dart';
+import 'english_screen.dart';
 import '../data/remote.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'gym_screen.dart';
 import 'money_screen.dart';
 import 'theme.dart';
 
-/// Header, two text-only tabs (Gym, Money, Diet) in a swipeable PageView.
+/// Header, two text-only tabs (Gym, Money, Diet, English) in a swipeable PageView.
 class Shell extends StatefulWidget {
   final Store? store;
   const Shell({super.key, this.store});
@@ -103,10 +104,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   widget.store == null
                       ? _page('Diet')
                       : DietScreen(widget.store!, photos: _photos()),
+                  widget.store == null ? _page('English') : EnglishScreen(widget.store!),
                 ],
               ),
             ),
-            Row(children: [_tabBtn('Gym', 0), _tabBtn('Money', 1), _tabBtn('Diet', 2)]),
+            Row(children: [_tabBtn('Gym', 0), _tabBtn('Money', 1), _tabBtn('Diet', 2), _tabBtn('English', 3)]),
           ],
         ),
       ),
