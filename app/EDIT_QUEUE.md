@@ -80,3 +80,10 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
 - Hold-to-record voice recap (max 5:00). Audio stays on the phone only; card progress, streak and story sync (col 'eng').
 - Friday story box with the week's 49 words as chips.
 - Week 1 (Mon 28 Dec) bundled in phone/assets/english/. Next weeks: insert a row in Supabase table eng_week (week = Monday date, data = same JSON shape). The app picks it up on open, no update needed.
+
+## 38. ENGLISH TAB ROUND 2 [DONE as vital 27 Dec, Ninja 1.2.1 (2009)]
+- Recordings stored in private Supabase bucket eng_voice (uid/key.m4a, AAC mono 24 kbps, about 0.9 MB per 5 min, 3 MB cap per file, no delete policy). Offline recordings retry on open.
+- Weekly theme line, Friday prompt with Write it / Say it (story recording + word ticks).
+- "All words" review screen by week (flip and swipe, does not touch the schedule). Old weeks cached forever so reviews never drop.
+- Daily shadowing card (verified YouTube link + Done).
+- Week 1 rewritten: theme "First call with a new Gulf client", each day 4 conversation phrases + 3 business words + 1 idiom, B2 to C1.

@@ -30,14 +30,21 @@ class FakeVoice implements Voice {
     stops++;
     return 42;
   }
+  final uploads = <String>[];
+  bool online = true;
   @override
   Future<void> cancel() async {}
+  @override
+  Future<bool> upload(String k) async {
+    if (!online) return false;
+    uploads.add(k);
+    return true;
+  }
+
   @override
   Future<void> play(String d) async {}
   @override
   Future<void> pause() async {}
-  @override
-  Future<bool> has(String d) async => true;
 }
 
 void main() {
@@ -55,6 +62,17 @@ void main() {
       expect(c.ex.contains('—'), false);
     }
     expect(wk.cards.first.date, '2026-12-28');
+    expect(wk.theme, 'First call with a new Gulf client');
+    expect(wk.prompt.isNotEmpty, true);
+    for (var d = 0; d < 7; d++) {
+      expect(wk.shadow(d)!.url.startsWith('https://www.youtube.com/watch?v='), true);
+      expect(wk.dayTitle(d).isNotEmpty, true);
+      final phrases = wk.cards.where((c) => c.day == d && c.pos == 'phrase').length;
+      expect(phrases, inInclusiveRange(3, 4), reason: 'day $d');
+    }
+    for (final easy in ['book', 'read', 'meeting', 'email']) {
+      expect(wk.cards.any((c) => c.w == easy), false);
+    }
     expect(wk.cards.last.date, '2027-01-03');
   });
 
@@ -84,7 +102,7 @@ void main() {
     expect(streak(eng, '2026-12-31'), 0);
     final ws = weekWords([wk], '2027-01-01');
     expect(ws.length, 49);
-    expect(usedWords('A Concise and vivid deck. Conveyed.', ws), {'concise', 'vivid'});
+    expect(usedWords('To be honest, the Scope grew. Scoped.', ws), {'to be honest', 'scope'});
   });
 
   testWidgets('flip, got it, again, record, Friday story', (t) async {
@@ -100,13 +118,21 @@ void main() {
     final sp = FakeSpeaker();
     final v = FakeVoice();
     final now = DateTime(2027, 1, 1, 21); // Friday
+    final opened = <String>[];
     await t.pumpWidget(MaterialApp(
       theme: buildTheme(),
       home: Scaffold(
           body: EnglishScreen(s,
-              clock: () => now, speaker: sp, voice: v, weeks: (_) async => [wk])),
+              clock: () => now, speaker: sp, voice: v, weeks: (_) async => [wk],
+              open: (u) async => opened.add(u))),
     ));
     await t.pumpAndSettle();
+    expect(find.text('This week: First call with a new Gulf client · Price and agreement'), findsOneWidget);
+    await t.tap(find.byKey(const Key('eng-shadow-open')));
+    expect(opened.single, wk.shadow(4)!.url);
+    await t.tap(find.byKey(const Key('eng-shadow-done')));
+    await t.pump();
+    expect(find.text('Done ✓'), findsOneWidget);
     expect(find.text('8 new · 15 review'), findsOneWidget);
     final first = (t.widget(find.byKey(const Key('eng-word'))) as Text).data!;
     expect(first, wk.cards.firstWhere((c) => c.date == '2027-01-01').w);
@@ -136,15 +162,46 @@ void main() {
     await t.pumpAndSettle();
     expect(v.starts, 1);
     expect(s.get(engCol, recDoc('2027-01-01'))!['sec'], 42);
+    expect(s.get(engCol, recDoc('2027-01-01'))!['cloud'], true);
+    expect(v.uploads, ['2027-01-01']);
     expect(find.text('Today'), findsOneWidget);
     // Friday story
     expect(find.byKey(const Key('eng-story')), findsOneWidget);
-    await t.tap(find.byKey(const Key('eng-chip-concise')));
+    expect(find.byKey(const Key('eng-prompt')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('eng-chip-scope')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('eng-chip-scope')));
     await t.pump();
-    expect(find.text('concise ✓'), findsOneWidget);
+    expect(find.text('scope ✓'), findsOneWidget);
     expect(find.text('1 of 49 words'), findsOneWidget);
     await t.pump(const Duration(seconds: 1));
-    expect(s.get(engCol, storyDoc('2026-12-28'))!['text'], 'concise ');
+    expect(s.get(engCol, storyDoc('2026-12-28'))!['text'], 'scope ');
+    // Say it: record the story and tick words by hand
+    await t.ensureVisible(find.byKey(const Key('eng-say-it')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('eng-say-it')));
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('eng-chip-buy-in')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('eng-chip-buy-in')));
+    await t.pump();
+    expect(s.get(engCol, storyDoc('2026-12-28'))!['ticked'], ['buy-in']);
+    await t.ensureVisible(find.byKey(const Key('eng-story-mic')));
+    final g2 = await t.startGesture(t.getCenter(find.byKey(const Key('eng-story-mic'))));
+    await t.pump(const Duration(milliseconds: 800));
+    await t.pump(const Duration(seconds: 3));
+    await g2.up();
+    await t.pumpAndSettle();
+    expect(v.uploads.last, 'story_2026-12-28');
+    expect(find.text('Your story'), findsOneWidget);
+    // review all words
+    await t.scrollUntilVisible(find.byKey(const Key('eng-review-all')), -300);
+    await t.tap(find.byKey(const Key('eng-review-all')));
+    await t.pumpAndSettle();
+    expect(find.text('1 of 2 · tap to flip, swipe for next'), findsOneWidget);
+    await t.fling(find.byKey(const Key('rev-card')), const Offset(-400, 0), 1500);
+    await t.pumpAndSettle();
+    expect(find.text('2 of 2 · tap to flip, swipe for next'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
@@ -179,5 +236,13 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  });
+
+  test('offline recordings are marked and old weeks never drop', () {
+    final w2 = EngWeek.fromJson({'week': '2027-01-04', 'days': []});
+    final EngDocs eng = {cardDoc(wk.cards.first.id): answer(null, true, '2026-12-28')};
+    final q = queueFor([wk, w2], eng, '2027-01-20');
+    expect(q.review.any((c) => c.id == wk.cards.first.id), true);
+    expect(learned([wk, w2], eng).keys, ['2026-12-28']);
   });
 }

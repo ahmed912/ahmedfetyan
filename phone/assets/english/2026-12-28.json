@@ -1,522 +1,573 @@
 {
  "week": "2026-12-28",
+ "theme": "First call with a new Gulf client",
+ "prompt": "Tell the story of your first call with a new client from Riyadh or Dubai: how you opened, what they needed, how you agreed on price and next steps. Use this week's words.",
  "days": [
   {
+   "title": "Opening the call",
    "words": [
     {
-     "w": "concise",
-     "pos": "adjective",
-     "def": "Saying a lot in few words.",
-     "ex": "Keep each slide concise: one idea, one line.",
-     "syn": "brief",
-     "use": "a concise summary",
-     "pic": "✂️"
+     "w": "to be honest",
+     "pos": "phrase",
+     "def": "Used before saying what you really think.",
+     "ex": "To be honest, your current deck is too long for investors.",
+     "syn": "frankly",
+     "use": "to be honest with you",
+     "pic": "🙂"
     },
     {
-     "w": "compelling",
-     "pos": "adjective",
-     "def": "So strong or interesting that people pay attention.",
-     "ex": "She told a compelling story about the brand.",
-     "syn": "convincing",
-     "use": "a compelling reason",
-     "pic": "🧲"
+     "w": "by the way",
+     "pos": "phrase",
+     "def": "Used to add something new to the conversation.",
+     "ex": "By the way, I saw your new store opening on LinkedIn.",
+     "syn": "incidentally",
+     "use": "oh, by the way",
+     "pic": "↪️"
     },
     {
-     "w": "clarify",
+     "w": "currently",
+     "pos": "phrase",
+     "def": "At the present time.",
+     "ex": "We're currently working with two clients in Riyadh.",
+     "syn": "at the moment",
+     "use": "currently working on",
+     "pic": "⏱️"
+    },
+    {
+     "w": "feel free to",
+     "pos": "phrase",
+     "def": "A polite way to say someone can do something.",
+     "ex": "Feel free to stop me if you have any questions.",
+     "syn": "don't hesitate to",
+     "use": "feel free to reach out",
+     "pic": "🤲"
+    },
+    {
+     "w": "touch base",
      "pos": "verb",
-     "def": "To make something easier to understand.",
-     "ex": "Can you clarify what the client means by 'modern'?",
-     "syn": "explain",
-     "use": "clarify the brief",
-     "pic": "🔍"
+     "def": "To talk briefly to check how things are going.",
+     "ex": "Let's touch base on Thursday after you review the draft.",
+     "syn": "check in",
+     "use": "touch base with someone",
+     "pic": "📞"
     },
     {
-     "w": "emphasize",
-     "pos": "verb",
-     "def": "To show that something is especially important.",
-     "ex": "Use color to emphasize the key number.",
-     "syn": "stress",
-     "use": "emphasize the point",
-     "pic": "❗"
-    },
-    {
-     "w": "outline",
-     "pos": "noun / verb",
-     "def": "The main points of something, without details.",
-     "ex": "Send me an outline before you design the deck.",
-     "syn": "summary",
-     "use": "a rough outline",
-     "pic": "📝"
-    },
-    {
-     "w": "insight",
+     "w": "brief",
      "pos": "noun",
-     "def": "A clear, deep understanding of something.",
-     "ex": "The data gave us a new insight into our users.",
-     "syn": "understanding",
-     "use": "gain insight into",
-     "pic": "💡"
-    },
-    {
-     "w": "narrative",
-     "pos": "noun",
-     "def": "A story, or the way a story is told.",
-     "ex": "The deck needs one clear narrative from start to end.",
-     "syn": "story",
-     "use": "build a narrative",
-     "pic": "📖"
-    }
-   ],
-   "idiom": {
-    "w": "get to the point",
-    "def": "To talk about the most important thing directly.",
-    "ex": "Let's get to the point: what does the client need by Friday?",
-    "use": "in meetings and emails",
-    "pic": "🎯"
-   }
-  },
-  {
-   "words": [
-    {
-     "w": "persuade",
-     "pos": "verb",
-     "def": "To make someone agree or do something by giving reasons.",
-     "ex": "The numbers persuaded the board to approve the budget.",
-     "syn": "convince",
-     "use": "persuade someone to",
-     "pic": "🤝"
-    },
-    {
-     "w": "highlight",
-     "pos": "verb",
-     "def": "To make something stand out so people notice it.",
-     "ex": "Highlight the three main benefits on one slide.",
-     "syn": "spotlight",
-     "use": "highlight the key points",
-     "pic": "🖍️"
-    },
-    {
-     "w": "align",
-     "pos": "verb",
-     "def": "To agree, or to put things in the same direction.",
-     "ex": "Let's align on the goal before we start designing.",
-     "syn": "agree",
-     "use": "align with the brand",
-     "pic": "📏"
-    },
-    {
-     "w": "convey",
-     "pos": "verb",
-     "def": "To communicate an idea or feeling.",
-     "ex": "The photo conveys calm and trust.",
-     "syn": "communicate",
-     "use": "convey a message",
-     "pic": "📨"
-    },
-    {
-     "w": "engage",
-     "pos": "verb",
-     "def": "To catch and hold someone's interest.",
-     "ex": "Open with a question to engage the audience.",
-     "syn": "involve",
-     "use": "engage the audience",
-     "pic": "👀"
-    },
-    {
-     "w": "tailor",
-     "pos": "verb",
-     "def": "To make something fit a specific person or need.",
-     "ex": "We tailored the pitch for each investor.",
-     "syn": "customize",
-     "use": "tailor something to",
-     "pic": "🧵"
-    },
-    {
-     "w": "refine",
-     "pos": "verb",
-     "def": "To improve something with small changes.",
-     "ex": "Refine the layout until every slide feels balanced.",
-     "syn": "polish",
-     "use": "refine the design",
-     "pic": "💎"
-    }
-   ],
-   "idiom": {
-    "w": "on the same page",
-    "def": "Agreeing and understanding things the same way.",
-    "ex": "Before we design, let's make sure we're on the same page.",
-    "use": "with clients and teams",
-    "pic": "📄"
-   }
-  },
-  {
-   "words": [
-    {
-     "w": "coherent",
-     "pos": "adjective",
-     "def": "Clear and logical, with parts that fit together.",
-     "ex": "The story must be coherent from the first slide to the last.",
-     "syn": "logical",
-     "use": "a coherent message",
-     "pic": "🧩"
-    },
-    {
-     "w": "vivid",
-     "pos": "adjective",
-     "def": "Very clear, bright and full of detail.",
-     "ex": "Use vivid images instead of long text.",
-     "syn": "bright",
-     "use": "a vivid example",
-     "pic": "🌈"
-    },
-    {
-     "w": "contrast",
-     "pos": "noun",
-     "def": "A clear difference between two things.",
-     "ex": "Strong contrast makes the title easy to read.",
-     "syn": "difference",
-     "use": "high contrast",
-     "pic": "⚫"
-    },
-    {
-     "w": "hierarchy",
-     "pos": "noun",
-     "def": "An order from most important to least important.",
-     "ex": "Size and weight create visual hierarchy.",
-     "syn": "order",
-     "use": "visual hierarchy",
-     "pic": "📶"
-    },
-    {
-     "w": "cohesive",
-     "pos": "adjective",
-     "def": "United, with every part working together.",
-     "ex": "The deck feels cohesive because every slide uses one grid.",
-     "syn": "unified",
-     "use": "a cohesive look",
-     "pic": "🔗"
-    },
-    {
-     "w": "subtle",
-     "pos": "adjective",
-     "def": "Small and not obvious, but noticeable.",
-     "ex": "A subtle shadow adds depth without noise.",
-     "syn": "delicate",
-     "use": "a subtle change",
-     "pic": "🌫️"
-    },
-    {
-     "w": "striking",
-     "pos": "adjective",
-     "def": "Very noticeable and attractive.",
-     "ex": "The cover has a striking photo of the city.",
-     "syn": "eye-catching",
-     "use": "a striking image",
-     "pic": "⚡"
-    }
-   ],
-   "idiom": {
-    "w": "less is more",
-    "def": "A simple design or message often works better.",
-    "ex": "Remove three bullets: less is more.",
-    "use": "in design reviews",
-    "pic": "🍃"
-   }
-  },
-  {
-   "words": [
-    {
-     "w": "leverage",
-     "pos": "verb",
-     "def": "To use something you have to get a bigger result.",
-     "ex": "Leverage your portfolio to win bigger clients.",
-     "syn": "use",
-     "use": "leverage experience",
-     "pic": "🏗️"
-    },
-    {
-     "w": "prioritize",
-     "pos": "verb",
-     "def": "To decide what is most important and do it first.",
-     "ex": "Prioritize the client deck over internal slides.",
-     "syn": "rank",
-     "use": "prioritize tasks",
-     "pic": "🥇"
-    },
-    {
-     "w": "iterate",
-     "pos": "verb",
-     "def": "To repeat a process, improving it each time.",
-     "ex": "We iterate on the layout after each round of feedback.",
-     "syn": "repeat and improve",
-     "use": "iterate on a design",
-     "pic": "🔁"
-    },
-    {
-     "w": "feasible",
-     "pos": "adjective",
-     "def": "Possible and practical to do.",
-     "ex": "Is a full rebrand feasible in two weeks?",
-     "syn": "doable",
-     "use": "a feasible plan",
-     "pic": "✅"
-    },
-    {
-     "w": "scope",
-     "pos": "noun",
-     "def": "The limits of what a project includes.",
-     "ex": "Animations are outside the scope of this project.",
-     "syn": "range",
-     "use": "project scope",
-     "pic": "🔭"
-    },
-    {
-     "w": "milestone",
-     "pos": "noun",
-     "def": "An important stage in a project.",
-     "ex": "The first milestone is the approved storyline.",
-     "syn": "checkpoint",
-     "use": "reach a milestone",
-     "pic": "🚩"
+     "def": "A short document that explains what a project needs.",
+     "ex": "Could you share the brief before our next call?",
+     "syn": "outline",
+     "use": "send over the brief",
+     "pic": "📋"
     },
     {
      "w": "stakeholder",
      "pos": "noun",
-     "def": "A person who cares about or is affected by a project.",
-     "ex": "Share the draft with every stakeholder on Monday.",
+     "def": "A person who has a say in, or is affected by, a project.",
+     "ex": "Who are the key stakeholders who'll approve the deck?",
      "syn": "decision maker",
      "use": "key stakeholders",
      "pic": "👥"
     }
    ],
    "idiom": {
-    "w": "back to the drawing board",
-    "def": "To start again after an idea fails.",
-    "ex": "The client hated the concept, so it's back to the drawing board.",
-    "use": "after rejected ideas",
-    "pic": "✏️"
+    "w": "break the ice",
+    "def": "To say something that makes people relaxed at the start.",
+    "ex": "I usually break the ice by asking about their last event.",
+    "use": "at the start of calls",
+    "pic": "🧊"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=aA8sgiw-8jA",
+    "title": "Small Talk Practice: English Conversations at Work",
+    "channel": "mmmEnglish",
+    "start": 0
    }
   },
   {
+   "title": "Understanding what they need",
    "words": [
+    {
+     "w": "just to clarify",
+     "pos": "phrase",
+     "def": "Used to check you understood correctly.",
+     "ex": "Just to clarify, do you need the deck in Arabic too?",
+     "syn": "to make sure",
+     "use": "just to clarify, do you mean...",
+     "pic": "🔍"
+    },
+    {
+     "w": "if I understand correctly",
+     "pos": "phrase",
+     "def": "Used to repeat someone's idea to check it.",
+     "ex": "If I understand correctly, the launch is in March.",
+     "syn": "so you mean",
+     "use": "if I understand you correctly",
+     "pic": "👂"
+    },
+    {
+     "w": "the thing is",
+     "pos": "phrase",
+     "def": "Used to introduce the real problem or reason.",
+     "ex": "The thing is, the board only gives you ten minutes.",
+     "syn": "the issue is",
+     "use": "the thing is that...",
+     "pic": "🎯"
+    },
+    {
+     "w": "in terms of",
+     "pos": "phrase",
+     "def": "Used to say which part of a topic you mean.",
+     "ex": "In terms of style, do you prefer bold or minimal?",
+     "syn": "regarding",
+     "use": "in terms of budget / timing",
+     "pic": "🧭"
+    },
+    {
+     "w": "objective",
+     "pos": "noun",
+     "def": "The main thing you want to achieve.",
+     "ex": "What's the main objective of this presentation?",
+     "syn": "goal",
+     "use": "the key objective",
+     "pic": "🏁"
+    },
+    {
+     "w": "audience",
+     "pos": "noun",
+     "def": "The people who will watch or listen.",
+     "ex": "Who's the audience: investors or internal teams?",
+     "syn": "viewers",
+     "use": "the target audience",
+     "pic": "👀"
+    },
+    {
+     "w": "requirement",
+     "pos": "noun",
+     "def": "Something that is needed or demanded.",
+     "ex": "Are there any brand requirements I should follow?",
+     "syn": "need",
+     "use": "meet the requirements",
+     "pic": "📌"
+    }
+   ],
+   "idiom": {
+    "w": "on the same page",
+    "def": "Agreeing and understanding things the same way.",
+    "ex": "Let me recap so we're on the same page.",
+    "use": "after a recap",
+    "pic": "📄"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=FSTRQlONNac",
+    "title": "How to Start a Business Phone Call in English",
+    "channel": "Learn Business English with Anna",
+    "start": 0
+   }
+  },
+  {
+   "title": "Showing your value",
+   "words": [
+    {
+     "w": "on top of that",
+     "pos": "phrase",
+     "def": "Used to add one more strong point.",
+     "ex": "On top of that, I'll prepare speaker notes for every slide.",
+     "syn": "in addition",
+     "use": "and on top of that",
+     "pic": "➕"
+    },
+    {
+     "w": "in a nutshell",
+     "pos": "phrase",
+     "def": "Used before a very short summary.",
+     "ex": "In a nutshell, I turn complex data into a clear story.",
+     "syn": "in short",
+     "use": "in a nutshell, ...",
+     "pic": "🥜"
+    },
+    {
+     "w": "for instance",
+     "pos": "phrase",
+     "def": "Used to give an example.",
+     "ex": "For instance, I redesigned a 60-slide deck into 15 slides.",
+     "syn": "for example",
+     "use": "for instance, ...",
+     "pic": "👉"
+    },
+    {
+     "w": "what sets us apart",
+     "pos": "phrase",
+     "def": "Used to explain what makes you different.",
+     "ex": "What sets us apart is that we build the story before the design.",
+     "syn": "what makes us different",
+     "use": "what sets us apart is...",
+     "pic": "⭐"
+    },
+    {
+     "w": "articulate",
+     "pos": "verb",
+     "def": "To express an idea clearly in words.",
+     "ex": "I help founders articulate their vision in ten slides.",
+     "syn": "express",
+     "use": "articulate a vision",
+     "pic": "🗣️"
+    },
+    {
+     "w": "leverage",
+     "pos": "verb",
+     "def": "To use something you have to get a better result.",
+     "ex": "We can leverage your sales data to make the story stronger.",
+     "syn": "make use of",
+     "use": "leverage data / experience",
+     "pic": "🏗️"
+    },
+    {
+     "w": "track record",
+     "pos": "noun",
+     "def": "Your past results that show how good you are.",
+     "ex": "I have a strong track record with Gulf real-estate brands.",
+     "syn": "history of results",
+     "use": "a proven track record",
+     "pic": "📈"
+    }
+   ],
+   "idiom": {
+    "w": "bring to the table",
+    "def": "To offer a skill or value in a deal.",
+    "ex": "Let me show you what I bring to the table.",
+    "use": "when pitching yourself",
+    "pic": "🍽️"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=cc5PVfbP4is",
+    "title": "Discourse Markers: Sound Fluent & Natural in English Conversations",
+    "channel": "mmmEnglish",
+    "start": 0
+   }
+  },
+  {
+   "title": "Talking scope and timeline",
+   "words": [
+    {
+     "w": "as far as I know",
+     "pos": "phrase",
+     "def": "Used when you think something is true but are not sure.",
+     "ex": "As far as I know, the event is on the 15th.",
+     "syn": "to my knowledge",
+     "use": "as far as I know, ...",
+     "pic": "🤔"
+    },
+    {
+     "w": "off the top of my head",
+     "pos": "phrase",
+     "def": "Used for a quick answer without checking.",
+     "ex": "Off the top of my head, it'll take about a week.",
+     "syn": "roughly",
+     "use": "off the top of my head, ...",
+     "pic": "💭"
+    },
+    {
+     "w": "ideally",
+     "pos": "phrase",
+     "def": "Used to say what you would like most.",
+     "ex": "Ideally, we'd get the content by Sunday.",
+     "syn": "in a perfect world",
+     "use": "ideally, we'd...",
+     "pic": "✨"
+    },
+    {
+     "w": "realistically",
+     "pos": "phrase",
+     "def": "Used to say what is actually possible.",
+     "ex": "Realistically, we need five working days for 30 slides.",
+     "syn": "practically",
+     "use": "realistically speaking",
+     "pic": "⚖️"
+    },
+    {
+     "w": "scope",
+     "pos": "noun",
+     "def": "The limits of what a project includes.",
+     "ex": "Animation is outside the scope, but I can quote it separately.",
+     "syn": "range",
+     "use": "project scope",
+     "pic": "🔭"
+    },
+    {
+     "w": "deliverable",
+     "pos": "noun",
+     "def": "A finished thing you must hand over.",
+     "ex": "The final deliverables are the PowerPoint file and a PDF.",
+     "syn": "output",
+     "use": "final deliverables",
+     "pic": "📦"
+    },
+    {
+     "w": "ballpark",
+     "pos": "adjective",
+     "def": "A rough estimate, not exact.",
+     "ex": "Can you give me a ballpark figure for the whole project?",
+     "syn": "rough",
+     "use": "a ballpark figure / estimate",
+     "pic": "🏟️"
+    }
+   ],
+   "idiom": {
+    "w": "scope creep",
+    "def": "When a project keeps growing beyond what was agreed.",
+    "ex": "Let's agree on the slide count to avoid scope creep.",
+    "use": "in proposals",
+    "pic": "🐛"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=xaATRvmu3Ms",
+    "title": "Sound Polite, Professional & Helpful at Work",
+    "channel": "mmmEnglish",
+    "start": 0
+   }
+  },
+  {
+   "title": "Price and agreement",
+   "words": [
+    {
+     "w": "that being said",
+     "pos": "phrase",
+     "def": "Used to add a point that contrasts with what you said.",
+     "ex": "The budget is tight. That being said, we can do a lighter version.",
+     "syn": "however",
+     "use": "that being said, ...",
+     "pic": "🔄"
+    },
+    {
+     "w": "having said that",
+     "pos": "phrase",
+     "def": "Like 'that being said': used before a contrasting point.",
+     "ex": "It's a big project. Having said that, the deadline is doable.",
+     "syn": "even so",
+     "use": "having said that, ...",
+     "pic": "↩️"
+    },
+    {
+     "w": "to be fair",
+     "pos": "phrase",
+     "def": "Used to be honest and balanced about something.",
+     "ex": "To be fair, the first draft was rushed on both sides.",
+     "syn": "in fairness",
+     "use": "to be fair, ...",
+     "pic": "🤝"
+    },
+    {
+     "w": "I'd suggest",
+     "pos": "phrase",
+     "def": "A polite way to recommend something.",
+     "ex": "I'd suggest we start with the investor deck first.",
+     "syn": "I recommend",
+     "use": "I'd suggest that we...",
+     "pic": "💡"
+    },
+    {
+     "w": "quote",
+     "pos": "noun",
+     "def": "A written price for a specific job.",
+     "ex": "I'll send you a quote by the end of the day.",
+     "syn": "estimate",
+     "use": "send a quote",
+     "pic": "🧾"
+    },
+    {
+     "w": "negotiate",
+     "pos": "verb",
+     "def": "To discuss in order to reach an agreement.",
+     "ex": "We can negotiate the timeline if the budget is fixed.",
+     "syn": "discuss terms",
+     "use": "negotiate a price / deal",
+     "pic": "⚖️"
+    },
+    {
+     "w": "buy-in",
+     "pos": "noun",
+     "def": "Agreement and support from the people involved.",
+     "ex": "We need the CEO's buy-in before the final design.",
+     "syn": "approval",
+     "use": "get buy-in from",
+     "pic": "👍"
+    }
+   ],
+   "idiom": {
+    "w": "meet halfway",
+    "def": "To agree on something between two positions.",
+    "ex": "How about we meet halfway: 25 slides instead of 30?",
+    "use": "when negotiating",
+    "pic": "🌉"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=keV6KKLYTaA",
+    "title": "How to Introduce Yourself Professionally (in 3 steps!)",
+    "channel": "Maria Sheeran",
+    "start": 0
+   }
+  },
+  {
+   "title": "Closing the call",
+   "words": [
+    {
+     "w": "moving forward",
+     "pos": "phrase",
+     "def": "From now on, in the future.",
+     "ex": "Moving forward, I'll send updates every Tuesday.",
+     "syn": "going forward",
+     "use": "moving forward, ...",
+     "pic": "➡️"
+    },
+    {
+     "w": "in the meantime",
+     "pos": "phrase",
+     "def": "In the time between now and a future event.",
+     "ex": "In the meantime, I'll start on the cover slide.",
+     "syn": "meanwhile",
+     "use": "in the meantime, ...",
+     "pic": "⏳"
+    },
+    {
+     "w": "as discussed",
+     "pos": "phrase",
+     "def": "Used to refer to something you already agreed.",
+     "ex": "As discussed, the first draft is due on Monday.",
+     "syn": "as agreed",
+     "use": "as discussed on the call",
+     "pic": "✅"
+    },
+    {
+     "w": "let me know if",
+     "pos": "phrase",
+     "def": "A polite way to invite someone to respond.",
+     "ex": "Let me know if anything is unclear.",
+     "syn": "tell me if",
+     "use": "let me know if you need...",
+     "pic": "📩"
+    },
+    {
+     "w": "follow up",
+     "pos": "verb",
+     "def": "To contact someone again to continue something.",
+     "ex": "I'll follow up with a summary email after this call.",
+     "syn": "check back",
+     "use": "follow up on / with",
+     "pic": "🔁"
+    },
+    {
+     "w": "next steps",
+     "pos": "noun",
+     "def": "The actions that come after a meeting.",
+     "ex": "Let's quickly agree on the next steps.",
+     "syn": "action points",
+     "use": "agree on next steps",
+     "pic": "🪜"
+    },
+    {
+     "w": "timeline",
+     "pos": "noun",
+     "def": "A plan that shows when each thing will happen.",
+     "ex": "I'll share a timeline with dates for each draft.",
+     "syn": "schedule",
+     "use": "a tight timeline",
+     "pic": "🗓️"
+    }
+   ],
+   "idiom": {
+    "w": "the ball is in your court",
+    "def": "It is now the other person's turn to act or decide.",
+    "ex": "I've sent the proposal, so the ball is in your court.",
+    "use": "after sending offers",
+    "pic": "🎾"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=blUuMcKuzQE",
+    "title": "How to Keep a Conversation Going in English",
+    "channel": "mmmEnglish",
+    "start": 0
+   }
+  },
+  {
+   "title": "After the call",
+   "words": [
+    {
+     "w": "looking back",
+     "pos": "phrase",
+     "def": "Used when thinking about something in the past.",
+     "ex": "Looking back, I should have asked about the budget earlier.",
+     "syn": "in hindsight",
+     "use": "looking back, ...",
+     "pic": "🔙"
+    },
+    {
+     "w": "all in all",
+     "pos": "phrase",
+     "def": "Used before a general summary.",
+     "ex": "All in all, it was a really productive call.",
+     "syn": "overall",
+     "use": "all in all, ...",
+     "pic": "🧺"
+    },
+    {
+     "w": "it turns out",
+     "pos": "phrase",
+     "def": "Used to say what you discovered.",
+     "ex": "It turns out they already have a brand guide.",
+     "syn": "it seems",
+     "use": "it turns out that...",
+     "pic": "🎁"
+    },
+    {
+     "w": "as a result",
+     "pos": "phrase",
+     "def": "Used to show what happened because of something.",
+     "ex": "They liked the sample. As a result, they doubled the scope.",
+     "syn": "so",
+     "use": "as a result, ...",
+     "pic": "➡️"
+    },
+    {
+     "w": "recap",
+     "pos": "noun / verb",
+     "def": "A short summary of what was said.",
+     "ex": "I sent a quick recap of the call to everyone.",
+     "syn": "summary",
+     "use": "a quick recap",
+     "pic": "📝"
+    },
     {
      "w": "rapport",
      "pos": "noun",
      "def": "A good, friendly relationship with understanding.",
-     "ex": "A short personal chat builds rapport with new clients.",
+     "ex": "A bit of small talk helped us build rapport fast.",
      "syn": "connection",
      "use": "build rapport",
      "pic": "🙂"
     },
     {
-     "w": "credible",
-     "pos": "adjective",
-     "def": "Easy to believe and trust.",
-     "ex": "Real numbers make your case study credible.",
-     "syn": "believable",
-     "use": "a credible source",
-     "pic": "🛡️"
-    },
-    {
-     "w": "candid",
-     "pos": "adjective",
-     "def": "Honest and direct.",
-     "ex": "Thanks for the candid feedback on the draft.",
-     "syn": "frank",
-     "use": "candid feedback",
-     "pic": "🗣️"
-    },
-    {
-     "w": "negotiate",
-     "pos": "verb",
-     "def": "To discuss to reach an agreement.",
-     "ex": "We negotiated a longer deadline for the second deck.",
-     "syn": "bargain",
-     "use": "negotiate a deal",
-     "pic": "⚖️"
-    },
-    {
-     "w": "propose",
-     "pos": "verb",
-     "def": "To suggest an idea or plan.",
-     "ex": "I propose we cut the deck to ten slides.",
-     "syn": "suggest",
-     "use": "propose a solution",
-     "pic": "🙋"
-    },
-    {
      "w": "retain",
      "pos": "verb",
-     "def": "To keep something or someone.",
-     "ex": "Good service helps you retain clients.",
+     "def": "To keep a client or something you have.",
+     "ex": "Fast replies help me retain clients for years.",
      "syn": "keep",
      "use": "retain clients",
      "pic": "🔒"
-    },
-    {
-     "w": "follow-up",
-     "pos": "noun",
-     "def": "A message or action that continues something earlier.",
-     "ex": "Send a short follow-up after every client call.",
-     "syn": "check-in",
-     "use": "a quick follow-up",
-     "pic": "📩"
-    }
-   ],
-   "idiom": {
-    "w": "the ball is in your court",
-    "def": "It is now your turn to act or decide.",
-    "ex": "I sent the proposal; the ball is in their court.",
-    "use": "after sending offers",
-    "pic": "🎾"
-   }
-  },
-  {
-   "words": [
-    {
-     "w": "ambiguous",
-     "pos": "adjective",
-     "def": "Having more than one meaning, so it is unclear.",
-     "ex": "The brief is ambiguous; let's ask what 'premium' means.",
-     "syn": "unclear",
-     "use": "an ambiguous request",
-     "pic": "❓"
-    },
-    {
-     "w": "streamline",
-     "pos": "verb",
-     "def": "To make a process simpler and faster.",
-     "ex": "Templates streamline how we build decks.",
-     "syn": "simplify",
-     "use": "streamline the process",
-     "pic": "🌊"
-    },
-    {
-     "w": "intuitive",
-     "pos": "adjective",
-     "def": "Easy to understand without learning.",
-     "ex": "The dashboard is intuitive: no training needed.",
-     "syn": "easy to use",
-     "use": "an intuitive layout",
-     "pic": "👆"
-    },
-    {
-     "w": "distill",
-     "pos": "verb",
-     "def": "To take only the most important part.",
-     "ex": "Distill the report into three key messages.",
-     "syn": "condense",
-     "use": "distill ideas into",
-     "pic": "⚗️"
-    },
-    {
-     "w": "consistent",
-     "pos": "adjective",
-     "def": "Always the same in style or quality.",
-     "ex": "Keep fonts consistent across all slides.",
-     "syn": "uniform",
-     "use": "consistent style",
-     "pic": "📐"
-    },
-    {
-     "w": "nuance",
-     "pos": "noun",
-     "def": "A small, important difference in meaning or feeling.",
-     "ex": "Good translation keeps the nuance of the message.",
-     "syn": "subtlety",
-     "use": "the nuances of",
-     "pic": "🎚️"
-    },
-    {
-     "w": "resonate",
-     "pos": "verb",
-     "def": "To feel true or meaningful to someone.",
-     "ex": "The story resonated with the audience.",
-     "syn": "connect",
-     "use": "resonate with",
-     "pic": "🔔"
-    }
-   ],
-   "idiom": {
-    "w": "think outside the box",
-    "def": "To think in a new, creative way.",
-    "ex": "For this pitch, think outside the box: no bullet points.",
-    "use": "in creative work",
-    "pic": "📦"
-   }
-  },
-  {
-   "words": [
-    {
-     "w": "momentum",
-     "pos": "noun",
-     "def": "Energy that keeps something moving forward.",
-     "ex": "Post weekly to keep momentum on LinkedIn.",
-     "syn": "drive",
-     "use": "build momentum",
-     "pic": "🚀"
-    },
-    {
-     "w": "versatile",
-     "pos": "adjective",
-     "def": "Able to do many different things well.",
-     "ex": "A versatile designer can handle decks and branding.",
-     "syn": "flexible",
-     "use": "a versatile skill",
-     "pic": "🔧"
-    },
-    {
-     "w": "meticulous",
-     "pos": "adjective",
-     "def": "Very careful about every detail.",
-     "ex": "She is meticulous about alignment and spacing.",
-     "syn": "thorough",
-     "use": "meticulous attention",
-     "pic": "🔬"
-    },
-    {
-     "w": "tangible",
-     "pos": "adjective",
-     "def": "Real and clear, that you can see or measure.",
-     "ex": "Show tangible results: sales went up 20%.",
-     "syn": "concrete",
-     "use": "tangible results",
-     "pic": "📦"
-    },
-    {
-     "w": "showcase",
-     "pos": "verb",
-     "def": "To show something in a way that attracts attention.",
-     "ex": "Use your best three projects to showcase your style.",
-     "syn": "display",
-     "use": "showcase your work",
-     "pic": "🖼️"
-    },
-    {
-     "w": "elevate",
-     "pos": "verb",
-     "def": "To raise to a higher level of quality.",
-     "ex": "Good typography can elevate a simple deck.",
-     "syn": "raise",
-     "use": "elevate the brand",
-     "pic": "⬆️"
-    },
-    {
-     "w": "impact",
-     "pos": "noun",
-     "def": "A strong effect on something.",
-     "ex": "Measure the impact of the new design on sales.",
-     "syn": "effect",
-     "use": "have an impact on",
-     "pic": "💥"
     }
    ],
    "idiom": {
     "w": "go the extra mile",
     "def": "To do more than people expect.",
-    "ex": "She went the extra mile and added speaker notes for free.",
+    "ex": "I went the extra mile and added a one-page summary.",
     "use": "with clients",
     "pic": "🏃"
+   },
+   "shadow": {
+    "url": "https://www.youtube.com/watch?v=YwsIOGJvIcc",
+    "title": "Client Meetings in English: What to Say to Sound Calm and Prepared",
+    "channel": "Business English Pod",
+    "start": 0
    }
   }
  ]

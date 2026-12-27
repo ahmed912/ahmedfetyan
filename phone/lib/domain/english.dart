@@ -16,17 +16,39 @@ class EngCard {
 }
 
 /// A week of content: 7 days x (7 words + 1 idiom).
+class EngShadow {
+  final String url, title, channel;
+  final int start;
+  EngShadow(this.url, this.title, this.channel, this.start);
+}
+
 class EngWeek {
   final String week;
+  final String theme, prompt;
   final List<EngCard> cards;
-  EngWeek(this.week, this.cards);
+  final List<String> dayTitles;
+  final List<EngShadow?> shadows;
+  EngWeek(this.week, this.cards,
+      {this.theme = '', this.prompt = '', this.dayTitles = const [], this.shadows = const []});
+
+  String dayTitle(int d) => d < dayTitles.length ? dayTitles[d] : '';
+  EngShadow? shadow(int d) => d < shadows.length ? shadows[d] : null;
 
   factory EngWeek.fromJson(Map j) {
     final week = j['week'] as String;
     final out = <EngCard>[];
     final days = j['days'] as List;
+    final titles = <String>[];
+    final shadows = <EngShadow?>[];
     for (var d = 0; d < days.length; d++) {
       final day = (days[d] as Map);
+      titles.add('${day['title'] ?? ''}');
+      final sh = day['shadow'] as Map?;
+      final url = '${sh?['url'] ?? ''}';
+      shadows.add(url.startsWith('https://')
+          ? EngShadow(url, '${sh!['title'] ?? ''}', '${sh['channel'] ?? ''}',
+              (sh['start'] as num?)?.toInt() ?? 0)
+          : null);
       final ws = day['words'] as List? ?? [];
       for (var i = 0; i < ws.length; i++) {
         final w = ws[i] as Map;
@@ -39,7 +61,8 @@ class EngWeek {
             '${idm['ex'] ?? ''}', '${idm['syn'] ?? ''}', '${idm['use'] ?? ''}', '${idm['pic'] ?? ''}', true));
       }
     }
-    return EngWeek(week, out);
+    return EngWeek(week, out,
+        theme: '${j['theme'] ?? ''}', prompt: '${j['prompt'] ?? ''}', dayTitles: titles, shadows: shadows);
   }
 
   static EngWeek parse(String s) => EngWeek.fromJson(jsonDecode(s) as Map);
@@ -56,7 +79,28 @@ const engReviewCap = 15;
 String cardDoc(String id) => 'c_$id';
 String dayDoc(String date) => 'd_$date';
 String storyDoc(String week) => 's_$week';
-String recDoc(String date) => 'r_$date';
+String recDoc(String key) => 'r_$key';
+String storyRecKey(String week) => 'story_$week';
+String shadowDoc(String date) => 'sh_$date';
+
+/// The week holding [d], if loaded.
+EngWeek? weekOf(List<EngWeek> weeks, String d) {
+  final m = mondayOf(d);
+  for (final w in weeks) {
+    if (w.week == m) return w;
+  }
+  return null;
+}
+
+/// Cards already met (have progress), grouped by week, newest week first.
+Map<String, List<EngCard>> learned(List<EngWeek> weeks, EngDocs eng) {
+  final out = <String, List<EngCard>>{};
+  for (final w in weeks.reversed) {
+    final cs = [for (final c in w.cards) if (eng.containsKey(cardDoc(c.id))) c];
+    if (cs.isNotEmpty) out[w.week] = cs;
+  }
+  return out;
+}
 
 Map<String, dynamic>? progressOf(EngDocs eng, String id) => eng[cardDoc(id)];
 
