@@ -33,8 +33,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     if (widget.store != null) {
       _upd.check();
-      _rem.start(() => WidgetsBinding.instance.addPostFrameCallback((_) {
+      _rem.start((payload) => WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _pc.hasClients) _go(3);
+            engIntent.value = payload;
           }));
     }
   }

@@ -19,6 +19,9 @@ const engCol = 'eng';
 const bundledWeeks = ['2026-12-28'];
 const voiceBucket = 'eng_voice';
 
+/// Set by a tapped reminder: 'eng_study', 'eng_review' or 'eng_record'.
+final engIntent = ValueNotifier<String?>(null);
+
 /// Device text-to-speech, swappable in tests.
 abstract class Speaker {
   Future<void> say(String text);
@@ -218,18 +221,38 @@ class _EnglishState extends State<EnglishScreen> {
   bool _sayIt = false;
   Timer? _storySave;
 
+  final _voiceKey = GlobalKey();
   EngDocs get _eng => widget.store.all(engCol);
+
+  /// Opens the part of the tab a reminder points at.
+  void _onIntent() {
+    final i = engIntent.value;
+    if (i == null || _weeks == null || !mounted) return;
+    engIntent.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (i == 'eng_review' && learned(_weeks!, _eng).isNotEmpty) {
+        _openReview();
+      } else if (i == 'eng_record' && _voiceKey.currentContext != null) {
+        Scrollable.ensureVisible(_voiceKey.currentContext!,
+            duration: const Duration(milliseconds: 300), alignment: 0.1);
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
   String get _today => iso(widget.clock());
 
   @override
   void initState() {
     super.initState();
     widget.store.addListener(_onStore);
+    engIntent.addListener(_onIntent);
     (widget.weeks ?? loadWeeks)(widget.store).then((w) {
       if (!mounted) return;
       _weeks = w;
       _build();
       _retryUploads();
+      _onIntent();
     });
   }
 
@@ -240,6 +263,7 @@ class _EnglishState extends State<EnglishScreen> {
   @override
   void dispose() {
     widget.store.removeListener(_onStore);
+    engIntent.removeListener(_onIntent);
     _recT?.cancel();
     _storySave?.cancel();
     _story.dispose();
@@ -622,6 +646,7 @@ class _EnglishState extends State<EnglishScreen> {
   Widget _voiceView(List<MapEntry<String, Map<String, dynamic>>> recs) {
     final has = recs.any((r) => r.key == _today);
     return Glass(
+      key: _voiceKey,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Your day in English', style: bodyStyle(size: 15, w: FontWeight.w600)),
         const SizedBox(height: 2),

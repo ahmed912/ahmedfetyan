@@ -97,4 +97,5 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
 - Two local notifications a day from the phone: 12:30 pm and 6:30 pm Cairo. Tap opens the English tab. No server, free. Replaces the calendar English event.
 - compileSdk set to 37 (needed by flutter_local_notifications 23).
 - Verified on emulator: alarm scheduled, 12:30 notification posted, next ones queued.
-- Release row 2011 pending: the Supabase approval prompt timed out. APK already uploaded; temp upload policy apk_tmp_upload_n123 still to drop.
+- 1.2.3 released (row 2011) after his "موافق"; temp policy dropped.
+- 1.2.4 (2012): three reminders, each opens its part: 12:30 pm "Time to study English" (cards), 5:00 pm "Time to review" (All words), 8:00 pm "Time to record your day" (scrolls to the mic). APK uploaded; release row and drop of apk_tmp_upload_n124 pending his approval.

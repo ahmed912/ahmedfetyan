@@ -8,7 +8,8 @@ void main() {
   final cairo = tz.getLocation('Africa/Cairo');
 
   test('times avoid 3:30-9 am and after 8:30 pm', () {
-    expect(englishTimes.length, 2);
+    expect(englishTimes.length, 3);
+    expect(englishPayloads, ['eng_study', 'eng_review', 'eng_record']);
     for (final (h, m) in englishTimes) {
       final mins = h * 60 + m;
       expect(mins >= 9 * 60 && mins <= 20 * 60 + 30, true, reason: '$h:$m');

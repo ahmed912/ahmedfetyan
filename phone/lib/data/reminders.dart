@@ -2,11 +2,17 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Two daily English reminders, set on the phone (no server, free).
-/// 12:30 pm and 6:30 pm Cairo time.
-const englishTimes = [(12, 30), (18, 30)];
-const _ids = [101, 102];
-const englishPayload = 'english';
+/// Daily English reminders, set on the phone (no server, free), Cairo time.
+/// Each one opens its own part of the English tab.
+const englishTimes = [(12, 30), (17, 0), (20, 0)];
+const englishPayloads = ['eng_study', 'eng_review', 'eng_record'];
+const _titles = ['Time to study English', 'Time to review', 'Time to record your day'];
+const _bodies = [
+  "Flip today's cards.",
+  'Go through the words you have met.',
+  'Hold the mic and tell your day in English.',
+];
+const _ids = [101, 102, 103];
 
 /// Next time [h]:[m] happens after [now] (same zone).
 tz.TZDateTime nextAt(tz.TZDateTime now, int h, int m) {
@@ -19,9 +25,9 @@ class Reminders {
   final _p = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  /// Sets up the plugin and the two daily reminders. [onOpen] runs when a
-  /// reminder is tapped (also when it launched the app).
-  Future<void> start(void Function() onOpen) async {
+  /// Sets up the plugin and the daily reminders. [onOpen] gets the payload
+  /// of a tapped reminder (also when it launched the app).
+  Future<void> start(void Function(String payload) onOpen) async {
     try {
       if (!_ready) {
         tzdata.initializeTimeZones();
@@ -30,14 +36,15 @@ class Reminders {
           settings: const InitializationSettings(
               android: AndroidInitializationSettings('@mipmap/ic_launcher')),
           onDidReceiveNotificationResponse: (r) {
-            if (r.payload == englishPayload) onOpen();
+            final p = r.payload;
+            if (p != null && englishPayloads.contains(p)) onOpen(p);
           },
         );
         _ready = true;
         final launch = await _p.getNotificationAppLaunchDetails();
-        if ((launch?.didNotificationLaunchApp ?? false) &&
-            launch?.notificationResponse?.payload == englishPayload) {
-          onOpen();
+        final lp = launch?.notificationResponse?.payload;
+        if ((launch?.didNotificationLaunchApp ?? false) && lp != null && englishPayloads.contains(lp)) {
+          onOpen(lp);
         }
       }
       final android = _p.resolvePlatformSpecificImplementation<
@@ -45,23 +52,24 @@ class Reminders {
       await android?.requestNotificationsPermission();
       const details = NotificationDetails(
         android: AndroidNotificationDetails('english', 'English reminders',
-            channelDescription: 'Twice a day: your English cards',
+            channelDescription: 'Study, review and record your day',
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority),
       );
       final now = tz.TZDateTime.now(tz.local);
+      await _p.cancel(id: 104); // spare id, keeps old builds clean
       for (var i = 0; i < englishTimes.length; i++) {
         final (h, m) = englishTimes[i];
         await _p.cancel(id: _ids[i]);
         await _p.zonedSchedule(
           id: _ids[i],
-          title: 'English, 10 minutes',
-          body: i == 0 ? 'Your cards are ready. Flip them now.' : 'Review your cards and record your day.',
+          title: _titles[i],
+          body: _bodies[i],
           scheduledDate: nextAt(now, h, m),
           notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           matchDateTimeComponents: DateTimeComponents.time,
-          payload: englishPayload,
+          payload: englishPayloads[i],
         );
       }
     } catch (_) {}

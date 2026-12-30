@@ -265,4 +265,34 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('review reminder opens All words, record reminder scrolls to the mic', (t) async {
+    t.view.physicalSize = const Size(900, 1000);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    late Store s;
+    await t.runAsync(() async {
+      final db = await openPhoneDb(path: inMemoryDatabasePath, factory: databaseFactoryFfi);
+      s = Store(db, uid: () => 'u');
+      await s.load();
+      await s.write(engCol, cardDoc(wk.cards.first.id), answer(null, true, '2026-12-28'));
+    });
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+          body: EnglishScreen(s,
+              clock: () => DateTime(2026, 12, 29, 17), speaker: FakeSpeaker(), voice: FakeVoice(),
+              weeks: (_) async => [wk])),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('eng-mic')).hitTestable(), findsNothing);
+    engIntent.value = 'eng_record';
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('eng-mic')).hitTestable(), findsOneWidget);
+    engIntent.value = 'eng_review';
+    await t.pumpAndSettle();
+    expect(find.text('All words'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
 }
