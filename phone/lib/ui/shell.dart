@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' show WidgetsBindingObserver, WidgetsBinding, AppLifecycleState;
 import 'package:material_ui/material_ui.dart';
 import 'update_pill.dart';
+import '../data/reminders.dart';
 import '../data/store.dart';
 import 'capture_bar.dart';
 import 'diet_screen.dart';
@@ -24,12 +25,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   final _pc = PageController();
   int _tab = 0;
   final _upd = UpdateController();
+  final _rem = Reminders();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.store != null) _upd.check();
+    if (widget.store != null) {
+      _upd.check();
+      _rem.start(() => WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _pc.hasClients) _go(3);
+          }));
+    }
   }
 
   @override

@@ -92,3 +92,9 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
 - One toggle under the cycle line. 4-day mode: D1 = Bench, Lat Pulldown, Lateral Raise, Rope Pushdown, Farmer's Walk (GYM[12]); D2 legs A; D3 = Incline DB, Pull-Up, T-Bar, Biceps, Dead Hang (GYM[13]); D4 legs B; then a long walk. Max 5 per day kept.
 - Stored in gym prefs 'days' (4 or 5). History counts in both modes. Web board module66.js not changed.
 - English empty state now says when the first cards come.
+
+## 40. ENGLISH REMINDERS [built 30 Dec, Ninja 1.2.3 (2011)]
+- Two local notifications a day from the phone: 12:30 pm and 6:30 pm Cairo. Tap opens the English tab. No server, free. Replaces the calendar English event.
+- compileSdk set to 37 (needed by flutter_local_notifications 23).
+- Verified on emulator: alarm scheduled, 12:30 notification posted, next ones queued.
+- Release row 2011 pending: the Supabase approval prompt timed out. APK already uploaded; temp upload policy apk_tmp_upload_n123 still to drop.
