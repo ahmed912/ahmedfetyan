@@ -25,7 +25,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   final _pc = PageController();
   int _tab = 0;
   final _upd = UpdateController();
-  final _rem = Reminders();
 
   @override
   void initState() {
@@ -33,10 +32,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     if (widget.store != null) {
       _upd.check();
-      _rem.start((payload) => WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _pc.hasClients) _go(3);
-            engIntent.value = payload;
-          }));
+      reminders.start(
+          (payload) => WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _pc.hasClients) _go(3);
+                engIntent.value = payload;
+              }),
+          slotsFrom(widget.store!.get('eng', 'settings')));
     }
   }
 

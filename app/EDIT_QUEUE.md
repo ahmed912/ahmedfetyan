@@ -99,3 +99,7 @@ PUBLISHED 19 Dec (vital), version 1797674475 (md5 verified): nav is Gym and Fina
 - Verified on emulator: alarm scheduled, 12:30 notification posted, next ones queued.
 - 1.2.3 released (row 2011) after his "موافق"; temp policy dropped.
 - 1.2.4 (2012): three reminders, each opens its part: 12:30 pm "Time to study English" (cards), 5:00 pm "Time to review" (All words), 8:00 pm "Time to record your day" (scrolls to the mic). APK uploaded; release row and drop of apk_tmp_upload_n124 pending his approval.
+
+## 41. REMINDER SETTINGS [built 30 Dec, Ninja 1.2.5 (2013)]
+- "Reminders" link in the English header opens a page: Study 12:30 pm, Review 5:00 pm, Record your day 8:00 pm by default; tap to change the time, switch to turn one off. Saved in eng/settings (synced) and rescheduled at once.
+- Not published yet: Supabase approval timed out. Open: drop apk_tmp_upload_n124, upload 1.2.5, add rows 2012 or 2013.

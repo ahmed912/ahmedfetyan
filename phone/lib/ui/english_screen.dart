@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, FileOptions;
 import 'package:url_launcher/url_launcher.dart';
+import '../data/reminders.dart';
 import '../data/store.dart';
 import '../domain/dates.dart';
 import '../domain/english.dart';
@@ -195,8 +196,15 @@ class EnglishScreen extends StatefulWidget {
   final Voice? voice;
   final Future<List<EngWeek>> Function(Store)? weeks;
   final Future<void> Function(String url)? open;
+  final Future<void> Function(List<ReminderSlot>)? onReminders;
   const EnglishScreen(this.store,
-      {super.key, DateTime Function()? clock, this.speaker, this.voice, this.weeks, this.open})
+      {super.key,
+      DateTime Function()? clock,
+      this.speaker,
+      this.voice,
+      this.weeks,
+      this.open,
+      this.onReminders})
       : clock = clock ?? DateTime.now;
 
   @override
@@ -444,6 +452,17 @@ class _EnglishState extends State<EnglishScreen> {
             const Spacer(),
             Text(st > 0 ? '$st day${st == 1 ? '' : 's'} in a row' : '',
                 key: const Key('eng-streak'), style: bodyStyle(size: 13, color: C.muted)),
+            InkWell(
+              key: const Key('eng-reminders'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => ReminderSettings(widget.store, onSave: widget.onReminders))),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(left: 12),
+                child: Text('Reminders', style: bodyStyle(size: 13, color: C.accent)),
+              ),
+            ),
           ]),
           if (wk != null && wk.theme.isNotEmpty) ...[
             const SizedBox(height: 2),
@@ -944,4 +963,85 @@ class _ReviewState extends State<ReviewScreen> {
       ),
     );
   }
+}
+
+
+/// Pick the time of each daily reminder, or turn one off. Synced.
+class ReminderSettings extends StatefulWidget {
+  final Store store;
+  final Future<void> Function(List<ReminderSlot>)? onSave;
+  const ReminderSettings(this.store, {super.key, this.onSave});
+  @override
+  State<ReminderSettings> createState() => _ReminderSettingsState();
+}
+
+class _ReminderSettingsState extends State<ReminderSettings> {
+  late List<ReminderSlot> _s = slotsFrom(widget.store.get(engCol, 'settings'));
+
+  Future<void> _save(List<ReminderSlot> s) async {
+    setState(() => _s = s);
+    unawaited(widget.store.write(engCol, 'settings', slotsDoc(widget.store.get(engCol, 'settings'), s)));
+    await (widget.onSave ?? reminders.schedule)(s);
+  }
+
+  String _fmt(ReminderSlot x) {
+    final h12 = x.h % 12 == 0 ? 12 : x.h % 12;
+    return '$h12:${x.m.toString().padLeft(2, '0')} ${x.h < 12 ? 'am' : 'pm'}';
+  }
+
+  Future<void> _pick(int i) async {
+    final t = await showTimePicker(
+        context: context, initialTime: TimeOfDay(hour: _s[i].h, minute: _s[i].m));
+    if (t == null) return;
+    final n = [..._s];
+    n[i] = ReminderSlot(t.hour, t.minute, on: true);
+    await _save(n);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Reminders')),
+        body: Directionality(
+          textDirection: TextDirection.ltr,
+          child: ListView(padding: const EdgeInsets.all(14), children: [
+            Text('Tap a time to change it. Cairo time.',
+                style: bodyStyle(size: 13, color: C.muted)),
+            const SizedBox(height: 10),
+            for (var i = 0; i < _s.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Glass(
+                  child: Row(children: [
+                    Expanded(
+                      child: InkWell(
+                        key: Key('rem-time-$i'),
+                        onTap: () => _pick(i),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          alignment: Alignment.centerLeft,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Text(reminderNames[i], style: bodyStyle(size: 15, w: FontWeight.w600)),
+                            Text(_s[i].on ? _fmt(_s[i]) : 'Off',
+                                key: Key('rem-label-$i'),
+                                style: bodyStyle(size: 14, color: _s[i].on ? C.accent : C.muted)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      key: Key('rem-on-$i'),
+                      value: _s[i].on,
+                      activeThumbColor: C.accent,
+                      onChanged: (v) {
+                        final n = [..._s];
+                        n[i] = ReminderSlot(_s[i].h, _s[i].m, on: v);
+                        _save(n);
+                      },
+                    ),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      );
 }

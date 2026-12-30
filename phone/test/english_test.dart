@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:phone/data/db.dart';
+import 'package:phone/data/reminders.dart';
 import 'package:phone/data/store.dart';
 import 'package:phone/domain/english.dart';
 import 'package:phone/ui/english_screen.dart';
@@ -294,5 +295,37 @@ void main() {
     expect(find.text('All words'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('reminder settings: turn one off, saved and rescheduled', (t) async {
+    late Store s;
+    await t.runAsync(() async {
+      final db = await openPhoneDb(path: inMemoryDatabasePath, factory: databaseFactoryFfi);
+      s = Store(db, uid: () => 'u');
+      await s.load();
+    });
+    final saved = <List<ReminderSlot>>[];
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+          body: EnglishScreen(s,
+              clock: () => DateTime(2026, 12, 30, 10), speaker: FakeSpeaker(), voice: FakeVoice(),
+              weeks: (_) async => [wk], onReminders: (x) async => saved.add(x))),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('eng-reminders')));
+    await t.pumpAndSettle();
+    expect(find.text('12:30 pm'), findsOneWidget);
+    expect(find.text('5:00 pm'), findsOneWidget);
+    expect(find.text('8:00 pm'), findsOneWidget);
+    await t.tap(find.byKey(const Key('rem-on-2')));
+    await t.pumpAndSettle();
+    expect(find.text('Off'), findsOneWidget);
+    expect(saved.last[2].on, false);
+    expect((s.get(engCol, 'settings')!['reminders'] as List)[2]['on'], false);
+    expect(slotsFrom(s.get(engCol, 'settings'))[0].h, 12);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   });
 }
